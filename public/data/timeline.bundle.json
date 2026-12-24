@@ -197,36 +197,6 @@
       "sample": false
     },
     {
-      "id": "2019-102-first-deploy",
-      "date": "2019.09",
-      "sortKey": "2019-09-15-01",
-      "year": 2019,
-      "term": "第 3 届",
-      "branch": "east-102",
-      "kind": "milestone",
-      "era": "genesis",
-      "ref": "east/102 · night-build",
-      "title": "东区 102 的项目实践与深夜调试记忆",
-      "summary": "从写下第一行代码到把自己的页面部署上线，东区 102 的灯光见证了早期成员把想法做成作品的夜晚。",
-      "details": [
-        "围绕校园工具、Web 练习与服务器配置，成员在东区 102 值班间隙互相看日志、解报错，形成结对排错的社团氛围。"
-      ],
-      "departments": [
-        "开发部",
-        "运维部"
-      ],
-      "tags": [
-        "东区 102",
-        "深夜调试",
-        "一起动手"
-      ],
-      "location": "东区 · 平房 102",
-      "links": [],
-      "photos": [],
-      "source": "征集示例",
-      "sample": true
-    },
-    {
       "id": "2020-cloud-collab",
       "date": "2020.05",
       "sortKey": "2020-05-01-01",
