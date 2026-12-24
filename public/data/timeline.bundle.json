@@ -239,43 +239,6 @@
       "sample": false
     },
     {
-      "id": "2023-ctf-lab",
-      "date": "2023.04",
-      "sortKey": "2023-04-10-01",
-      "year": 2023,
-      "term": "第 7 届",
-      "branch": "east-102",
-      "kind": "sync",
-      "linksTo": [
-        "main"
-      ],
-      "era": "dual-campus",
-      "ref": "sec/ctf-writeups",
-      "title": "安全靶场与 CTF 题库持续沉淀",
-      "summary": "围绕 Web 安全、逆向工程与基础攻防整理内部训练题目与赛后复盘笔记，让新人顺着题解就能入门。",
-      "details": [
-        "网络安全部通过内部靶场、训练营和复盘文章，把零散的比赛经验沉淀成可复用的学习路线。"
-      ],
-      "departments": [
-        "网络安全部"
-      ],
-      "tags": [
-        "CTF",
-        "安全靶场",
-        "复盘沉淀"
-      ],
-      "location": "东区 102 · 安全训练营",
-      "links": [
-        {
-          "label": "了解网络安全部",
-          "href": "https://www.yuna.team/department-security.html"
-        }
-      ],
-      "photos": [],
-      "source": "征集示例",
-      "sample": true
-    },
-    {
       "id": "2024-domestic-os",
       "date": "2024",
       "sortKey": "2024-06-01-01",
