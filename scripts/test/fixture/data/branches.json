@@ -1,0 +1,46 @@
+[
+  {
+    "id": "main",
+    "code": "main",
+    "name": "协会主线",
+    "shortName": "协会主线",
+    "role": "YUNA 发展主干",
+    "isTrunk": true,
+    "featured": false,
+    "color": "#0a6fb1",
+    "location": "燕山大学 · 东西双校区",
+    "coord": "39.90°N 119.53°E",
+    "since": "2017.07.14",
+    "description": "自 2017 年创会起延续至今的协会核心脉络：四部门协作体系、公开课沉淀、校园技术实践、官网与知识库工程化演进。"
+  },
+  {
+    "id": "east-102",
+    "code": "east/102",
+    "name": "东区 102 支线",
+    "shortName": "东区 102",
+    "role": "东区办公室支线",
+    "isTrunk": false,
+    "featured": true,
+    "parentBranch": "main",
+    "color": "#0e7c7b",
+    "location": "四舍与五舍间平房 102（雁鸣湖餐厅对面）",
+    "coord": "39.9035°N 119.5343°E",
+    "since": "2017.07.14",
+    "description": "随协会成立同步投入使用的首个办公与交流据点，承载早期创会、公开课备课、招新答疑与无数个深夜调试之夜。"
+  },
+  {
+    "id": "west-503",
+    "code": "west/503",
+    "name": "西区 503 支线",
+    "shortName": "西区 503",
+    "role": "西区办公室支线",
+    "isTrunk": false,
+    "featured": true,
+    "parentBranch": "main",
+    "color": "#a66314",
+    "location": "美术馆 A503",
+    "coord": "39.9132°N 119.5195°E",
+    "since": "2022",
+    "description": "第 6 届正式启用的西区据点，开启东西区双办公室协同格局，承接西区日常授课、项目协作与校园一线技术维护。"
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "id": "2024-domestic-os",
+  "date": "2024",
+  "sortKey": "2024-06-01-01",
+  "year": 2024,
+  "term": "第 8 届",
+  "branch": "west-503",
+  "kind": "sync",
+  "linksTo": [
+    "main"
+  ],
+  "era": "dual-campus",
+  "ref": "ops/domestic-os",
+  "title": "配合学校开展西区国产系统安装与维护",
+  "summary": "组织成员深度参与西区国产操作系统部署、环境适配与日常维护工作，将技术实践真正落到校园一线。",
+  "details": [
+    "依托西区 503 据点就近响应，运维与协作团队成批次完成系统安装、驱动与软件环境适配以及现场排障。",
+    "这是协会技术能力反哺校园服务的代表性实践，也锻炼了成员面对真实生产环境的协作与应急能力。"
+  ],
+  "departments": [
+    "运维部",
+    "开发部"
+  ],
+  "tags": [
+    "国产系统",
+    "西区实践",
+    "现场维护"
+  ],
+  "location": "燕山大学西区 · 美术馆 A503",
+  "links": [
+    {
+      "label": "了解运维部",
+      "href": "https://www.yuna.team/department-ops.html"
+    }
+  ],
+  "photos": [],
+  "source": "协会档案",
+  "sample": false
+}

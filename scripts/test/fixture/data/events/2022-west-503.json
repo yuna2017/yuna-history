@@ -1,0 +1,42 @@
+{
+  "id": "2022-west-503",
+  "date": "2022",
+  "sortKey": "2022-03-01-01",
+  "year": 2022,
+  "term": "第 6 届",
+  "branch": "west-503",
+  "kind": "branch-start",
+  "fromBranch": "main",
+  "linksTo": [
+    "east-102"
+  ],
+  "era": "dual-campus",
+  "ref": "checkout -b west/503",
+  "title": "西区办公室 503 投入使用，双校区格局成型",
+  "summary": "美术馆 A503 正式启用，东区 102 与西区 503 形成双校区办公格局，日常授课、讨论与项目协作覆盖东西区。",
+  "details": [
+    "西区 503 落地美术馆 A503，打破了东西校区之间的空间隔阂，西区成员也能就近值班、备课与讨论项目。",
+    "自此协会形成“协会主线 + 东区 102 / 西区 503 支线并行运转”的协作版图。"
+  ],
+  "departments": [
+    "运维部",
+    "组宣部",
+    "开发部",
+    "网络安全部"
+  ],
+  "tags": [
+    "西区 503",
+    "美术馆 A503",
+    "双校区"
+  ],
+  "location": "西区 · 美术馆 A503",
+  "links": [
+    {
+      "label": "查看西区 503 位置",
+      "href": "https://www.yuna.team/team.html#office"
+    }
+  ],
+  "photos": [],
+  "source": "协会档案",
+  "sample": false
+}

@@ -1,0 +1,50 @@
+{
+  "id": "2026-yuna-ecosystem",
+  "date": "2026",
+  "sortKey": "2026-05-01-01",
+  "year": 2026,
+  "term": "第 9 届",
+  "branch": "main",
+  "kind": "sync",
+  "linksTo": [
+    "east-102",
+    "west-503"
+  ],
+  "era": "platform",
+  "ref": "release/v2-ecosystem",
+  "title": "YUNA.BLOG、知识库与 yuna CLI 体系落成",
+  "summary": "官网架构升级、docs.yuna.team 资料库与终端命令行工具陆续上线，历届技术积累有了统一的公开入口。",
+  "details": [
+    "YUNA.BLOG 基于 Cloudflare Pages / D1 / R2 完成工程化重构，统一承载文章、成员档案、名人堂、项目目录与授课计划。",
+    "docs.yuna.team 成为各部门授课讲义的唯一资料源；yuna CLI（yuna-team）将读文章、查课表、看项目与离线数据包小游戏带进终端。"
+  ],
+  "departments": [
+    "开发部",
+    "运维部",
+    "网络安全部",
+    "组宣部"
+  ],
+  "tags": [
+    "YUNA.BLOG",
+    "知识库",
+    "yuna CLI"
+  ],
+  "location": "www.yuna.team · docs.yuna.team",
+  "links": [
+    {
+      "label": "浏览协会项目",
+      "href": "https://www.yuna.team/projects.html"
+    },
+    {
+      "label": "了解 yuna CLI",
+      "href": "https://www.yuna.team/cli"
+    },
+    {
+      "label": "访问知识库",
+      "href": "https://docs.yuna.team/"
+    }
+  ],
+  "photos": [],
+  "source": "协会档案",
+  "sample": false
+}

@@ -1,0 +1,77 @@
+{
+  "version": 2,
+  "meta": {
+    "organization": "燕山大学大学生网络信息协会",
+    "shortName": "YUNA",
+    "englishName": "Yanshan University Network Association",
+    "badge": "CHRONICLE GRAPH",
+    "title": "YUNA 分支时间线",
+    "heroTitleLine1": "一条主线，多维脉络，",
+    "heroTitleAccent": "并行、分叉与合流",
+    "heroTitleTail": "。",
+    "subtitle": "燕山大学大学生网络信息协会（YUNA）分支时间线。从 2017 年东区 102 启程，到 2022 年西区 503 并行接力，记录协会主线与各据点、各部门一路走来的脉络。",
+    "foundedUtc8": "2017-07-14T00:00:00+08:00",
+    "coord": "EST. 2017.07.14 · 39.90°N 119.53°E",
+    "branchesSectionEyebrow": "Branches & Places",
+    "branchesSectionTitle": "分支脉络档案。",
+    "stats": [
+      {
+        "value": "auto:years",
+        "unit": "年",
+        "label": "自 2017 年创会"
+      },
+      {
+        "value": "1,000",
+        "unit": "+",
+        "label": "历届同行者"
+      },
+      {
+        "value": "400",
+        "unit": "+",
+        "label": "授课与活动"
+      },
+      {
+        "value": "auto:branches",
+        "unit": "轨",
+        "label": "当前收录并行时间脉络"
+      }
+    ],
+    "siteLinks": [
+      {
+        "label": "YUNA.BLOG 官网",
+        "href": "https://www.yuna.team/"
+      },
+      {
+        "label": "知识库 docs",
+        "href": "https://docs.yuna.team/"
+      },
+      {
+        "label": "关于协会",
+        "href": "https://www.yuna.team/team.html"
+      }
+    ]
+  },
+  "eras": [
+    {
+      "id": "genesis",
+      "code": "ERA 01",
+      "title": "创会与启程 · 从 102 出发",
+      "span": "2017 — 2021",
+      "summary": "燕山大学大学生网络信息协会成立，东区 102 同步启用，四部门授课与实践机制逐步成型。"
+    },
+    {
+      "id": "dual-campus",
+      "code": "ERA 02",
+      "title": "双校区并行 · 102 与 503 接力",
+      "span": "2022 — 2024",
+      "summary": "西区 503 投入使用，双据点覆盖东西区日常协作，技术实践从社团课堂走向校园一线。"
+    },
+    {
+      "id": "platform",
+      "code": "ERA 03",
+      "title": "工程化沉淀",
+      "span": "2025 — 至今",
+      "summary": "授课日历、YUNA.BLOG、知识库与命令行工具体系陆续落成，协会的协作方式从口口相传走向文档与工具沉淀。"
+    }
+  ]
+}

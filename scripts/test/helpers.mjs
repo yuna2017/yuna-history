@@ -6,6 +6,11 @@ import { MockGitHub, snapshotWorkdir } from "../lib/mock-github.mjs";
 import { MemoryKV } from "../lib/memory-kv.mjs";
 
 export const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+/**
+ * 测试用的固定样例数据（data/ + bundle）。不读工作区的 data/：
+ * 线上内容会被管理员随时修改，测试不能依赖它。
+ */
+export const fixtureDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixture");
 export const ORIGIN = "https://history.example.test";
 export const ADMIN_CODE = "admin-code-for-tests-0001";
 /** 预先签发进 KV 的投稿码（格式与后台签发的一致） */
@@ -31,7 +36,7 @@ const realFetch = globalThis.fetch.bind(globalThis);
 /** 每个用例一个全新的模拟仓库，内容取自当前工作区 */
 export function setupRepo(extraFiles = {}) {
   const gh = new MockGitHub({ owner: "yuna2017", repo: "yuna-history" });
-  gh.commitFiles("main", { ...snapshotWorkdir(rootDir), ...extraFiles }, "seed");
+  gh.commitFiles("main", { ...snapshotWorkdir(fixtureDir), ...extraFiles }, "seed");
   globalThis.fetch = gh.wrapFetch(realFetch);
   const env = {
     GITHUB_REPO: "yuna2017/yuna-history",
