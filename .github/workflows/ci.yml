@@ -1,0 +1,34 @@
+# 日常检查：数据拓扑、Functions 类型、回归测试。bundle 的同步由 sync-bundle.yml 负责。
+# 投稿 PR 也会触发，被手工改坏的事件文件会在这里暴露。
+name: 检查
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 数据 / 类型 / 回归测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 数据拓扑校验
+        run: npm run validate
+      - name: Functions 类型检查
+        run: npm run typecheck
+      - name: 回归测试（本地模拟 GitHub 仓库）
+        run: npm test

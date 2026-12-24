@@ -1,0 +1,42 @@
+{
+  "id": "2025-lesson-calendar",
+  "date": "2025",
+  "sortKey": "2025-09-01-01",
+  "year": 2025,
+  "term": "第 8—9 届",
+  "branch": "main",
+  "kind": "sync",
+  "linksTo": [
+    "east-102",
+    "west-503"
+  ],
+  "era": "platform",
+  "ref": "feat/ics-calendar",
+  "title": "授课计划与分部门 ICS 日历订阅体系上线",
+  "summary": "全协会与四部门公开课支持标准 ICS 日历订阅，课程调整与地点变更自动同步到手机与电脑日历。",
+  "details": [
+    "无论课程安排在东区还是西区，成员都可按学期或按部门订阅实时课表，减少信息遗漏。",
+    "公开课与讲义链接同步打通，授课排期与学习资料首次实现结构化联动。"
+  ],
+  "departments": [
+    "开发部",
+    "网络安全部",
+    "运维部",
+    "组宣部"
+  ],
+  "tags": [
+    "授课计划",
+    "ICS 日历",
+    "校园工具"
+  ],
+  "location": "全协会 · 线上线下一体",
+  "links": [
+    {
+      "label": "查看授课计划",
+      "href": "https://www.yuna.team/lesson-plan.html"
+    }
+  ],
+  "photos": [],
+  "source": "协会档案",
+  "sample": false
+}

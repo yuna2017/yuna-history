@@ -1,0 +1,16 @@
+# 复制为 .dev.vars 后填写（.dev.vars 已被 .gitignore 忽略，禁止提交到 Git）
+# 生产环境请通过 wrangler pages secret put <NAME> --project-name yuna-history 写入
+
+# 管理员安全码列表（JSON 数组）。这里只放管理员码，可以放多个（按人分发，便于单独更换）。
+# 投稿码不写在这里：由管理员登录后在「投稿码」面板签发，存放在 KV（AUTH_KV）里，可随时撤销。
+# allowCustomName: true 时，登录界面可由管理员自填署名（如“第 3 届 · 张三”），署名会记入提交记录
+ACCESS_CODES='[{"code":"yuna-admin-change-me","name":"协会管理员","allowCustomName":true,"label":"管理员码"}]'
+
+# Session Cookie HMAC-SHA256 签名密钥（至少 32 字节随机字符串）
+SESSION_SECRET=replace-with-at-least-32-bytes-random-secret-key
+
+# GitHub Fine-Grained PAT（只需授予存档仓库的 Contents: Read & Write 与 Pull requests: Read & Write）
+# 本地 npm run dev 留空时使用本地模拟 GitHub 仓库（主线提交写回 data/ 与 public/）；
+# 填写后直连 wrangler.toml 里的 GITHUB_REPO，建议只对测试仓库这么做。
+# 注意：更换或删除 ACCESS_CODES 里的某个安全码，会让用它登录的会话立即失效。
+GITHUB_TOKEN=

@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YUNA 分支时间线 · 燕山大学大学生网络信息协会</title>
+    <meta
+      name="description"
+      content="燕山大学大学生网络信息协会（YUNA）分支时间线：协会主线与东区 102、西区 503 等据点支线的分叉、联动与合流。"
+    />
+    <meta name="theme-color" content="#f7f9fc" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content="YUNA 燕山大学大学生网络信息协会" />
+    <meta property="og:title" content="YUNA 分支时间线" />
+    <meta
+      property="og:description"
+      content="燕山大学大学生网络信息协会（YUNA）分支时间线：主线与各据点支线的分叉、联动与合流。"
+    />
+    <link rel="icon" href="./assets/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles/tokens.css" />
+    <link rel="stylesheet" href="./styles/app.css" />
+    <!-- app.js 的依赖提前并行下载，省掉一轮模块瀑布 -->
+    <link rel="modulepreload" href="./src/graph-engine.js" />
+    <link rel="modulepreload" href="./src/editor.js" />
+    <link rel="modulepreload" href="./src/dialog.js" />
+  </head>
+  <body class="page-history">
+    <a class="skip-link" href="#timeline-section">跳到分支时间线</a>
+
+    <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <a class="brand" href="#top" aria-label="返回顶部">
+          <img src="./assets/logo.svg" alt="" width="28" height="28" />
+          <span data-brand-short>YUNA</span>
+          <span class="brand-sub" data-brand-sub>HISTORY</span>
+        </a>
+        <nav class="nav" aria-label="页面导航">
+          <a href="#overview-section">全景拓扑</a>
+          <a href="#timeline-section">分支时间线</a>
+          <a href="#branches-section">支线档案</a>
+          <a class="nav-ext" href="https://www.yuna.team/" target="_blank" rel="noopener">
+            协会官网<span class="arrow" aria-hidden="true"></span>
+          </a>
+          <div class="auth-slot" data-auth-slot>
+            <button type="button" class="nav-auth-btn" data-open-login>登录</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <section class="hero-wrap" id="top" aria-labelledby="hero-title">
+      <div class="hero-photo" aria-hidden="true"></div>
+      <div class="hero-fx" aria-hidden="true">
+        <div class="hero-grid-bg"></div>
+        <div class="hero-glow hero-glow-a"></div>
+        <div class="hero-glow hero-glow-b"></div>
+        <svg class="hero-rings" viewBox="0 0 800 800">
+          <circle cx="400" cy="400" r="190" />
+          <circle cx="400" cy="400" r="290" stroke-dasharray="3 7" />
+          <circle cx="400" cy="400" r="380" />
+        </svg>
+      </div>
+      <div class="hero-horizon" aria-hidden="true"></div>
+
+      <div class="shell hero-shell">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="kicker-row">
+              <span class="badge-pill">
+                <span class="pill-dot" aria-hidden="true"></span>
+                <span data-hero-badge>CHRONICLE GRAPH</span>
+              </span>
+              <span class="hero-coord num-tabular" data-hero-coord>EST. 2017.07.14 · 39.90°N 119.53°E</span>
+            </div>
+
+            <h1 class="hero-title" id="hero-title">
+              <span data-hero-line1>一条主线，多维脉络，</span><br />
+              <span class="text-gradient" data-hero-accent>并行、分叉与合流</span><span data-hero-tail>。</span>
+            </h1>
+            <p class="hero-lead" data-hero-subtitle>
+              燕山大学大学生网络信息协会（YUNA）分支时间线。
+            </p>
+
+            <div class="hero-actions">
+              <a class="btn primary" href="#timeline-section">
+                浏览分支时间线<span class="arrow" aria-hidden="true"></span>
+              </a>
+              <a class="btn secondary desktop-only" href="#overview-section">查看全景拓扑</a>
+              <a class="btn secondary mobile-only" href="#branches-section">支线档案</a>
+            </div>
+
+            <div class="uptime-strip num-tabular" aria-label="协会成立至今运行时长">
+              <span class="uptime-tag">LIVE UPTIME</span>
+              <span class="uptime-sep" aria-hidden="true">/</span>
+              <div class="uptime-digits">
+                <span><strong data-uptime-days>—</strong>天</span>
+                <span><strong data-uptime-hours>—</strong>时</span>
+                <span><strong data-uptime-mins>—</strong>分</span>
+                <span><strong data-uptime-secs>—</strong>秒</span>
+              </div>
+            </div>
+          </div>
+
+          <aside class="hero-topology-card desktop-only" aria-label="时间线脉络总览">
+            <div class="topology-card-head">
+              <span class="mono-label" data-topology-summary>TOPOLOGY · BRANCHES</span>
+              <span class="mono-span num-tabular" data-hero-span>2017 — 至今</span>
+            </div>
+            <div class="hero-mini-graph" aria-hidden="true">
+              <svg class="hero-mini-svg" data-hero-mini-svg></svg>
+            </div>
+            <div class="branch-cards" data-hero-branches></div>
+          </aside>
+        </div>
+
+        <div class="hero-kpis num-tabular" data-hero-stats></div>
+      </div>
+    </section>
+
+    <main id="content">
+      <!-- 登录后显示的线上编辑与 GitHub 存档操作条 -->
+      <section class="shell edit-bar-wrap" data-edit-bar hidden aria-label="线上编辑与存档控制台">
+        <div class="edit-bar">
+          <div class="edit-bar-status">
+            <span class="edit-role-tag" data-edit-role-tag>管理员</span>
+            <strong data-edit-user-name>—</strong>
+            <span class="edit-archive-note" data-edit-archive-note>每次保存均自动写入 GitHub 存档</span>
+          </div>
+          <div class="edit-bar-actions">
+            <button type="button" class="btn primary sm" data-action-add-event>+ 新增节点</button>
+            <button type="button" class="btn secondary sm" data-action-manage-branches hidden>管理分支轨道</button>
+            <button type="button" class="btn secondary sm" data-action-open-prs hidden>
+              待审核投稿 <span class="count-pill" data-pr-count hidden>0</span>
+            </button>
+            <button type="button" class="btn secondary sm" data-action-open-codes hidden>投稿码</button>
+            <button type="button" class="btn secondary sm" data-action-open-history>存档记录</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 1: 横向多轨分支全景拓扑图 -->
+      <section class="shell section overview-section desktop-only" id="overview-section" aria-labelledby="overview-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Branch Overview</p>
+            <h2 id="overview-title">分支全景拓扑图。</h2>
+          </div>
+        </div>
+
+        <div class="overview-panel">
+          <div class="overview-legend" data-overview-legend></div>
+          <div class="overview-scroll" data-overview-scroll>
+            <div class="overview-canvas-wrap" data-overview-wrap>
+              <svg
+                class="overview-svg"
+                data-overview-svg
+                role="img"
+                aria-label="可扩展多轨分支全景时间轴图"
+              ></svg>
+              <div class="overview-tooltip" data-overview-tooltip hidden role="status" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: 主分支时间线 -->
+      <section class="shell section timeline-section" id="timeline-section" aria-labelledby="timeline-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Branching Chronicle</p>
+            <h2 id="timeline-title">主线与支线详图。</h2>
+          </div>
+          <div class="timeline-status num-tabular" data-result-count role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="toolbar-sticky">
+          <div class="toolbar-row toolbar-row-top">
+            <div class="branch-tabs" role="group" aria-label="按时间线脉络筛选" data-branch-tabs></div>
+
+            <div class="toolbar-utilities">
+              <label class="search-box">
+                <span class="sr-only">搜索时间线事件</span>
+                <input
+                  type="search"
+                  class="search-input"
+                  placeholder="搜索节点"
+                  data-search-input
+                  autocomplete="off"
+                />
+              </label>
+
+              <button type="button" class="tool-btn" data-sort-toggle aria-pressed="false" title="切换正序或倒序">
+                <span data-sort-label>正序</span>
+              </button>
+
+              <button type="button" class="tool-btn" data-expand-all aria-pressed="false">
+                <span data-expand-label>全部展开</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar-row toolbar-row-bottom">
+            <div class="dept-chips" role="group" aria-label="按部门筛选" data-dept-chips></div>
+
+            <label class="sample-toggle" data-sample-toggle-wrap hidden>
+              <input type="checkbox" data-show-samples checked />
+              <span>包含问卷征集示例</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="graph-shell" data-graph-shell aria-busy="true">
+          <div class="graph-lane-header" aria-hidden="true">
+            <div class="lane-header-rails" data-lane-header-rails></div>
+            <div class="lane-header-meta">
+              <span>编年档案与分支关系</span>
+            </div>
+          </div>
+
+          <div class="graph-stage" data-graph-stage>
+            <svg class="graph-svg" data-graph-svg aria-hidden="true"></svg>
+            <div class="graph-rows" data-graph-rows>
+              <p class="timeline-loading">正在加载时间线…</p>
+            </div>
+          </div>
+
+          <div class="empty-state" data-empty-state hidden>
+            <p class="empty-title">当前筛选条件下暂无时间线节点。</p>
+            <p class="empty-desc">换个关键词，或切换到其他脉络看看。</p>
+            <button type="button" class="btn secondary" data-reset-filters>重置全部筛选</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: 分支档案卡 + 存档维护说明 -->
+      <section class="shell section offices-section" id="branches-section" aria-labelledby="branches-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow" data-branches-eyebrow>Branches &amp; Places</p>
+            <h2 id="branches-title" data-branches-title>分支脉络档案。</h2>
+          </div>
+          <a class="arrow-link" href="https://www.yuna.team/team.html#office" target="_blank" rel="noopener">
+            在官网查看办公室地图<span class="arrow" aria-hidden="true"></span>
+          </a>
+        </div>
+
+        <div class="office-grid" data-office-cards></div>
+
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="shell footer-inner">
+        <div class="footer-brand">
+          <img src="./assets/logo.svg" alt="" width="24" height="24" />
+          <div>
+            <strong data-footer-org>燕山大学大学生网络信息协会（YUNA）</strong>
+            <p data-footer-sub>2017 — 至今 · 分支时间线</p>
+          </div>
+        </div>
+        <div class="footer-links" data-footer-links></div>
+      </div>
+    </footer>
+
+    <!-- 安全码登录弹窗 -->
+    <div class="modal-backdrop" data-login-modal hidden role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Access Code</p>
+            <h3 id="login-modal-title">编辑登录</h3>
+          </div>
+          <button type="button" class="icon-close" data-close-modal="login" aria-label="关闭弹窗">关闭</button>
+        </div>
+        <form class="form-stack" data-login-form>
+          <label class="field">
+            <span>安全码</span>
+            <input
+              type="password"
+              name="code"
+              required
+              autocomplete="current-password"
+              placeholder="输入安全码"
+              data-login-code
+            />
+          </label>
+          <label class="field">
+            <span>署名（可选）</span>
+            <input
+              type="text"
+              name="displayName"
+              maxlength="32"
+              placeholder="例如：第 6 届 · 运维部某同学"
+              data-login-name
+            />
+          </label>
+          <p class="form-error" data-login-error hidden role="alert"></p>
+          <div class="modal-actions">
+            <button type="button" class="btn secondary" data-close-modal="login">取消</button>
+            <button type="submit" class="btn primary" data-login-submit>登录</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 侧滑抽屉：新增 / 编辑事件节点 -->
+    <div class="drawer-backdrop" data-event-drawer hidden role="dialog" aria-modal="true" aria-labelledby="event-drawer-title">
+      <div class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow" data-event-drawer-eyebrow>Event Node</p>
+            <h3 id="event-drawer-title" data-event-drawer-title>新增时间线节点</h3>
+          </div>
+          <button type="button" class="icon-close" data-close-drawer="event" aria-label="关闭编辑器">关闭</button>
+        </div>
+        <form class="drawer-body form-stack" data-event-form>
+          <div class="field-grid-2">
+            <label class="field">
+              <span>日期 *</span>
+              <input type="text" name="date" required placeholder="2024 或 2024.06.15" />
+            </label>
+            <label class="field">
+              <span>届次</span>
+              <input type="text" name="term" placeholder="第 8 届" />
+            </label>
+          </div>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>节点 ID（英文 slug，用于文件名，可留空）</span>
+              <input type="text" name="id" placeholder="留空按日期自动生成" pattern="[a-z0-9][a-z0-9_\-]{1,63}" title="2~64 位小写字母、数字、- 或 _" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>排序键（可选，自动推导）</span>
+              <input type="text" name="sortKey" placeholder="2024-06-15-01" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>标题 *</span>
+            <input type="text" name="title" required maxlength="160" placeholder="简洁有力的里程碑标题" />
+          </label>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>所属轨道（分支）*</span>
+              <select name="branch" required data-ef-branch></select>
+            </label>
+            <label class="field">
+              <span>节点拓扑类型</span>
+              <select name="kind" data-ef-kind>
+                <option value="milestone">milestone · 常规里程碑</option>
+                <option value="branch-start">branch-start · 从父分支分叉</option>
+                <option value="sync">sync · 跨轨道联动</option>
+                <option value="merge">merge · 多支线合流</option>
+                <option value="root">root · 起源节点</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field" data-ef-from-wrap hidden>
+            <span>分叉来源（父分支 fromBranch）</span>
+            <select name="fromBranch" data-ef-from></select>
+          </label>
+
+          <div class="field" data-ef-links-wrap>
+            <span>跨轨联动分支（linksTo，可选）</span>
+            <div class="check-pills" data-ef-links></div>
+          </div>
+
+          <div class="field" data-ef-merge-wrap hidden>
+            <span>汇入的支线（mergeFrom）</span>
+            <div class="check-pills" data-ef-merge></div>
+          </div>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>所属时期（Era）</span>
+              <select name="era" data-ef-era></select>
+            </label>
+            <label class="field">
+              <span>Git 风格短标（ref）</span>
+              <input type="text" name="ref" maxlength="48" placeholder="checkout -b west/503" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>一句话摘要</span>
+            <textarea name="summary" rows="2" maxlength="400" placeholder="列表页直接展示的精炼概述"></textarea>
+          </label>
+
+          <label class="field">
+            <span>详细故事（每行一段）</span>
+            <textarea name="details" rows="4" placeholder="展开详情后显示的背景故事、人物与细节，一行一段"></textarea>
+          </label>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>关联部门（逗号分隔）</span>
+              <input type="text" name="departments" placeholder="开发部, 运维部" />
+            </label>
+            <label class="field">
+              <span>标签（逗号分隔）</span>
+              <input type="text" name="tags" placeholder="东区 102, 公开课" />
+            </label>
+          </div>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>地点</span>
+              <input type="text" name="location" placeholder="东区 · 四舍与五舍间平房 102" />
+            </label>
+            <label class="field">
+              <span>档案来源</span>
+              <input type="text" name="source" placeholder="协会档案 / 成员口述" />
+            </label>
+          </div>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>成员寄语 / 引用正文（可选）</span>
+              <input type="text" name="quoteText" placeholder="一句话回忆或感言" />
+            </label>
+            <label class="field">
+              <span>寄语署名（可选）</span>
+              <input type="text" name="quoteAuthor" placeholder="第 6 届 · 运维部" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>参考链接（每行一条，格式：标题 | 网址）</span>
+            <textarea name="links" rows="2" placeholder="查看授课计划 | https://www.yuna.team/lesson-plan.html"></textarea>
+          </label>
+
+          <!-- 照片上传与自动 WebP 压缩 -->
+          <div class="field">
+            <span>老照片（上传后前端自动压缩为 WebP，随本次提交一并存档至 GitHub）</span>
+            <div class="photo-uploader">
+              <label class="btn secondary sm file-btn">
+                选择图片（支持多选）
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-ef-photo-input hidden />
+              </label>
+              <span class="upload-hint" data-ef-photo-status>单张自动压至 ≤ 300KB WebP</span>
+            </div>
+            <div class="photo-edit-list" data-ef-photo-list></div>
+          </div>
+
+          <label class="sample-toggle">
+            <input type="checkbox" name="sample" />
+            <span>标记为“问卷征集示例”（待后续替换为真实史料）</span>
+          </label>
+
+          <p class="form-error" data-ef-error hidden role="alert"></p>
+
+          <div class="drawer-footer">
+            <button type="button" class="btn secondary" data-close-drawer="event">取消</button>
+            <button type="submit" class="btn primary" data-ef-submit>保存并存档到 GitHub</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 侧滑抽屉：管理分支轨道（管理员） -->
+    <div class="drawer-backdrop" data-branch-drawer hidden role="dialog" aria-modal="true" aria-labelledby="branch-drawer-title">
+      <div class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">Extensible Topology</p>
+            <h3 id="branch-drawer-title">管理分支轨道</h3>
+          </div>
+          <button type="button" class="icon-close" data-close-drawer="branch" aria-label="关闭分支管理">关闭</button>
+        </div>
+        <div class="drawer-body form-stack">
+          <p class="form-hint">
+            主线（勾选“主干”）默认渲染在最上方/最左侧；可随时新增第 4、5、N 条支线（新据点、项目线、部门线等），保存后原子存档至 GitHub <code>data/branches.json</code>。
+          </p>
+          <div class="branch-editor-list" data-branch-editor-list></div>
+          <button type="button" class="btn secondary sm" data-add-branch-item>+ 新增一条支线</button>
+          <p class="form-error" data-branch-error hidden role="alert"></p>
+          <div class="drawer-footer">
+            <button type="button" class="btn secondary" data-close-drawer="branch">取消</button>
+            <button type="button" class="btn primary" data-save-branches>保存轨道并存档到 GitHub</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 侧滑抽屉：待审核投稿 PR 队列（管理员） -->
+    <div class="drawer-backdrop" data-pr-drawer hidden role="dialog" aria-modal="true" aria-labelledby="pr-drawer-title">
+      <div class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">Review</p>
+            <h3 id="pr-drawer-title">投稿审核</h3>
+          </div>
+          <button type="button" class="icon-close" data-close-drawer="pr" aria-label="关闭审核面板">关闭</button>
+        </div>
+        <div class="drawer-body form-stack" data-pr-list>
+          <p class="form-hint">正在加载待审核投稿…</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 侧滑抽屉：GitHub 存档提交历史 -->
+    <div class="drawer-backdrop" data-history-drawer hidden role="dialog" aria-modal="true" aria-labelledby="history-drawer-title">
+      <div class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">GitHub Archive Log</p>
+            <h3 id="history-drawer-title">存档提交记录</h3>
+          </div>
+          <button type="button" class="icon-close" data-close-drawer="history" aria-label="关闭提交记录">关闭</button>
+        </div>
+        <div class="drawer-body form-stack" data-history-list>
+          <p class="form-hint">正在加载提交记录...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 侧滑抽屉：投稿码签发与撤销（管理员） -->
+    <div class="drawer-backdrop" data-codes-drawer hidden role="dialog" aria-modal="true" aria-labelledby="codes-drawer-title">
+      <div class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">Access Codes</p>
+            <h3 id="codes-drawer-title">投稿码</h3>
+          </div>
+          <button type="button" class="icon-close" data-close-drawer="codes" aria-label="关闭投稿码面板">关闭</button>
+        </div>
+        <div class="drawer-body form-stack">
+          <p class="form-hint" data-codes-unavailable hidden>
+            服务端未绑定 AUTH_KV，暂时无法签发投稿码。绑定方法见 wrangler.toml 末尾的注释。
+          </p>
+          <form class="form-stack code-issue-form" data-code-form>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>用途备注 *</span>
+                <input type="text" name="label" required maxlength="40" placeholder="如：第 6 届校友群" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span>默认署名</span>
+                <input type="text" name="name" maxlength="32" placeholder="协会成员" autocomplete="off" />
+              </label>
+            </div>
+            <div class="field-grid-2">
+              <label class="field">
+                <span>有效期</span>
+                <select name="expiresInDays">
+                  <option value="7">7 天</option>
+                  <option value="30" selected>30 天</option>
+                  <option value="90">90 天</option>
+                  <option value="180">180 天</option>
+                  <option value="365">365 天</option>
+                  <option value="">长期有效</option>
+                </select>
+              </label>
+              <label class="sample-toggle code-custom-name">
+                <input type="checkbox" name="allowCustomName" checked />
+                <span>允许登录时自填署名</span>
+              </label>
+            </div>
+            <p class="form-error" data-code-error hidden role="alert"></p>
+            <div class="modal-actions">
+              <button type="submit" class="btn primary" data-code-submit>签发投稿码</button>
+            </div>
+          </form>
+
+          <div class="issued-code" data-issued-code hidden>
+            <p class="form-hint">投稿码只显示这一次，关闭后无法再次查看，请现在复制保存。</p>
+            <div class="issued-code-row">
+              <code data-issued-code-value></code>
+              <button type="button" class="btn secondary sm" data-copy-issued-code>复制</button>
+            </div>
+          </div>
+
+          <div class="codes-list" data-codes-list></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图片灯箱 -->
+    <div class="lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="图片预览">
+      <button type="button" class="lightbox-close" data-lightbox-close aria-label="关闭预览">关闭</button>
+      <figure class="lightbox-figure">
+        <img src="" alt="" data-lightbox-img />
+        <figcaption data-lightbox-caption></figcaption>
+      </figure>
+    </div>
+
+    <!-- 审核预览：时间线临时显示合并后的样子 -->
+    <div class="preview-banner" data-preview-banner hidden role="status">
+      <span class="preview-banner-text"><strong>审核预览</strong><span data-preview-label></span></span>
+      <span class="preview-banner-actions">
+        <button type="button" class="btn secondary sm" data-preview-back>返回审核</button>
+        <button type="button" class="btn primary sm" data-preview-exit>退出预览</button>
+      </span>
+    </div>
+
+    <!-- 手机端：筛选条不吸顶，滚动到列表深处时用这个按钮回到筛选条 -->
+    <button type="button" class="filter-fab" data-filter-fab hidden aria-label="回到筛选">
+      <span class="filter-fab-label">筛选</span>
+      <span class="filter-fab-state" data-filter-fab-state>全部</span>
+    </button>
+
+    <div class="toast" data-toast hidden role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

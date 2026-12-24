@@ -1,0 +1,20 @@
+name = "yuna-history"
+compatibility_date = "2026-06-19"
+pages_build_output_dir = "public"
+
+[vars]
+SITE_NAME = "YUNA 分支时间线"
+# GitHub 存档仓库（owner/repo），所有线上修改均直接原子提交或开 PR 存档到此仓库
+GITHUB_REPO = "yuna2017/yuna-history"
+GITHUB_BRANCH = "main"
+GITHUB_COMMIT_AUTHOR_NAME = "YUNA History Bot"
+GITHUB_COMMIT_AUTHOR_EMAIL = "history-bot@yuna.team"
+# 边缘缓存秒数（管理员写入后会自动主动清缓存，秒级生效）
+TIMELINE_CACHE_TTL = "60"
+
+# 后台签发的投稿码 + 登录失败计数。不绑定时只能用 ACCESS_CODES 里的管理员码登录，无法签发投稿码。
+#   npx wrangler kv namespace create yuna-history-auth
+# 把返回的 id 填进下面并取消注释：
+# [[kv_namespaces]]
+# binding = "AUTH_KV"
+# id = "<kv-namespace-id>"

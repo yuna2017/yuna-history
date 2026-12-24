@@ -1,0 +1,51 @@
+# data/ 是唯一真相源。有人直接在 GitHub 上改了 data/（网页编辑、本地推送）时，
+# 自动重建 public/data/timeline.bundle.json 并提交，让线上接口与静态兜底跟上。
+# 站点自身的写入已在同一提交里更新 bundle，此时重建结果不变，不会产生新提交。
+name: 同步时间线快照
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "scripts/build-bundle.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-bundle
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 校验数据
+        run: node scripts/validate-data.mjs
+      - name: 重建 bundle
+        run: node scripts/build-bundle.mjs
+      - name: 有变化时提交
+        run: |
+          set -euo pipefail
+          git config user.name "YUNA History Bot"
+          git config user.email "history-bot@yuna.team"
+          # 站点可能在此期间写入主线：推送失败时基于最新主线（CI 工作区，可直接重置）重建再推，最多 3 次
+          for i in 1 2 3; do
+            if git diff --quiet -- public/data/timeline.bundle.json; then
+              echo "bundle 已是最新"
+              exit 0
+            fi
+            git add public/data/timeline.bundle.json
+            git commit -m "chore(timeline): rebuild bundle from data/"
+            if git push origin HEAD:main; then exit 0; fi
+            git fetch origin main
+            git reset --hard origin/main
+            node scripts/build-bundle.mjs
+          done
+          exit 1

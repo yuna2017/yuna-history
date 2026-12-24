@@ -1,0 +1,27 @@
+{
+  "name": "yuna-history",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "燕山大学大学生网络信息协会（YUNA）可扩展分支时间线 · Cloudflare Pages + GitHub 存档",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "dev:watch": "node --watch-path=functions --watch-path=scripts/lib --watch-path=scripts/dev-server.mjs --watch-path=scripts/build-bundle.mjs scripts/dev-server.mjs",
+    "dev:cf": "npm run build:bundle && wrangler pages dev public",
+    "deploy": "npm run build:bundle && wrangler pages deploy public",
+    "build:bundle": "node scripts/build-bundle.mjs",
+    "bundle:check": "node scripts/build-bundle.mjs --check",
+    "validate": "node scripts/validate-data.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/test/*.test.mjs",
+    "check": "npm run build:bundle && npm run validate && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260618.0",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.20.5"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

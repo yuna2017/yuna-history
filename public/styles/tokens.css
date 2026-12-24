@@ -1,0 +1,165 @@
+/* tokens.css —— 承接 YUNA v2 设计变量体系，并扩展三轨分支语义色。
+   浅底 + 品牌蓝 #0a6fb1 + 墨色文字；三轨配色均满足 WCAG AA 对比度。 */
+:root {
+  /* ---------- 品牌蓝色阶（#0a6fb1 = 600） ---------- */
+  --blue-50: #f0f7fc;
+  --blue-100: #dcecf8;
+  --blue-200: #b8d8ef;
+  --blue-300: #86bde3;
+  --blue-400: #4f9fd5;
+  --blue-500: #1f86c6;
+  --blue-600: #0a6fb1;
+  --blue-700: #085a90;
+  --blue-800: #094873;
+  --blue-900: #0a3656;
+
+  /* 同系深海军蓝（仅用于小面积精简点缀，如命令行 ref 徽章） */
+  --navy-700: #16395a;
+  --navy-800: #0f2a44;
+  --navy-900: #0b1f33;
+
+  /* 墨色 */
+  --ink-900: #0f1b2a;
+  --ink-700: #3a4a5c;
+  --ink-500: #5f6f82;
+  --ink-300: #a3afbd;
+  --ink-rgb: 15, 27, 42;
+  --brand-rgb: 10, 111, 177;
+  --bg-rgb: 247, 249, 252;
+  --glow-sky: 108, 184, 234;
+
+  /* ---------- 基础语义色 ---------- */
+  --c-bg: #f7f9fc;
+  --c-bg-2: #eef3f8;
+  --c-surface: #ffffff;
+  --c-surface-2: #f2f5f9;
+  --c-surface-glass: rgba(255, 255, 255, .82);
+  --c-line: rgba(var(--ink-rgb), .08);
+  --c-line-strong: rgba(var(--ink-rgb), .15);
+  --c-border: #e3e8ef;
+  --c-border-strong: #cbd4df;
+  --c-text: var(--ink-900);
+  --c-text-2: var(--ink-700);
+  --c-text-3: var(--ink-500);
+  --c-brand: var(--blue-600);
+  --c-brand-hover: var(--blue-700);
+  --c-brand-soft: #eaf3fb;
+  --c-accent-b: #3a9ad8;
+  --c-focus: var(--blue-600);
+  --c-success: #1a7f5a;
+  --c-success-soft: #e6f4ee;
+  --c-warning: #9a6200;
+  --c-warning-soft: #fdf3e1;
+  --c-danger: #b33b2f;
+  --c-danger-soft: #fdecea;
+  /* 深海军蓝小面积点缀里的文字色（ref 徽章、投稿代码块） */
+  --c-on-navy: #e4effa;
+  --c-on-navy-2: #dbeaf7;
+  --c-on-navy-accent: #6cb8ea;
+  --grid-dot: rgba(var(--brand-rgb), .15);
+  --grad-text: linear-gradient(100deg, var(--blue-700) 0%, var(--blue-600) 45%, var(--c-accent-b) 100%);
+  --scrim: rgba(11, 31, 51, .52);
+
+  /* ---------- 三轨分支语义色（克制建筑感 + AA 对比度） ---------- */
+  /* 协会主线 main：YUNA 品牌蓝 */
+  --track-main: #0a6fb1;
+  --track-main-rgb: 10, 111, 177;
+  --track-main-soft: #eaf3fb;
+  --track-main-border: rgba(10, 111, 177, .26);
+
+  /* 东区 102 支线 east/102：深海青蓝（呼应秦皇岛海畔老校区） */
+  --track-east: #0e7c7b;
+  --track-east-rgb: 14, 124, 123;
+  --track-east-soft: #e6f5f4;
+  --track-east-border: rgba(14, 124, 123, .28);
+
+  /* 西区 503 支线 west/503：暖铜琥珀（呼应美术馆 A503 灯光） */
+  --track-west: #a66314;
+  --track-west-rgb: 166, 99, 20;
+  --track-west-soft: #fbf2e4;
+  --track-west-border: rgba(166, 99, 20, .28);
+
+  /* ---------- 字体 ---------- */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, "JetBrains Mono", Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", monospace;
+
+  /* 字号阶梯 */
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-base: 16px;
+  --fs-md: 17px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+  --fs-3xl: clamp(28px, 3.2vw, 38px);
+  --fs-4xl: clamp(34px, 4.6vw, 54px);
+
+  --lh-display: 1.08;
+  --lh-heading: 1.24;
+  --lh-body: 1.72;
+  --tracking-display: -.03em;
+  --tracking-heading: -.02em;
+  --tracking-eyebrow: .14em;
+
+  /* ---------- 间距（4 的倍数） ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --section-gap: 56px;
+
+  /* ---------- 圆角 ---------- */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  /* ---------- 阴影（墨色、分层、极轻） ---------- */
+  --shadow-xs: 0 1px 2px rgba(var(--ink-rgb), .05);
+  --shadow-sm: 0 1px 2px rgba(var(--ink-rgb), .04), 0 4px 12px -4px rgba(var(--ink-rgb), .07);
+  --shadow-md: 0 1px 2px rgba(var(--ink-rgb), .04), 0 12px 32px -14px rgba(var(--ink-rgb), .15);
+  --shadow-lg: 0 2px 8px rgba(var(--ink-rgb), .05), 0 28px 60px -24px rgba(var(--ink-rgb), .26);
+  --ring: 0 0 0 4px rgba(var(--brand-rgb), .16);
+
+  /* ---------- 尺寸 ---------- */
+  --max: 1180px;
+  --gutter: 24px;
+  --topbar-h: 58px;
+  --rail-w: 152px;
+
+  /* ---------- 动效 ---------- */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-1: .15s;
+  --dur-2: .25s;
+  --dur-3: .4s;
+
+  /* ---------- 层级 ---------- */
+  --z-raised: 2;
+  --z-sticky: 40;
+  --z-topbar: 100;
+  --z-tooltip: 120;
+  --z-modal: 150;
+  --z-skip: 200;
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --rail-w: 124px;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --gutter: 16px;
+    --section-gap: 40px;
+    --rail-w: 76px;
+  }
+}

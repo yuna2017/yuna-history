@@ -1,0 +1,587 @@
+{
+  "version": 2,
+  "meta": {
+    "organization": "燕山大学大学生网络信息协会",
+    "shortName": "YUNA",
+    "englishName": "Yanshan University Network Association",
+    "badge": "CHRONICLE GRAPH",
+    "title": "YUNA 分支时间线",
+    "heroTitleLine1": "一条主线，多维脉络，",
+    "heroTitleAccent": "并行、分叉与合流",
+    "heroTitleTail": "。",
+    "subtitle": "燕山大学大学生网络信息协会（YUNA）分支时间线。从 2017 年东区 102 启程，到 2022 年西区 503 并行接力，记录协会主线与各据点、各部门一路走来的脉络。",
+    "foundedUtc8": "2017-07-14T00:00:00+08:00",
+    "coord": "EST. 2017.07.14 · 39.90°N 119.53°E",
+    "branchesSectionEyebrow": "Branches & Places",
+    "branchesSectionTitle": "分支脉络档案。",
+    "stats": [
+      {
+        "value": "auto:years",
+        "unit": "年",
+        "label": "自 2017 年创会"
+      },
+      {
+        "value": "1,000",
+        "unit": "+",
+        "label": "历届同行者"
+      },
+      {
+        "value": "400",
+        "unit": "+",
+        "label": "授课与活动"
+      },
+      {
+        "value": "auto:branches",
+        "unit": "轨",
+        "label": "当前收录并行时间脉络"
+      }
+    ],
+    "siteLinks": [
+      {
+        "label": "YUNA.BLOG 官网",
+        "href": "https://www.yuna.team/"
+      },
+      {
+        "label": "知识库 docs",
+        "href": "https://docs.yuna.team/"
+      },
+      {
+        "label": "关于协会",
+        "href": "https://www.yuna.team/team.html"
+      }
+    ]
+  },
+  "branches": [
+    {
+      "id": "main",
+      "code": "main",
+      "name": "协会主线",
+      "shortName": "协会主线",
+      "role": "YUNA 发展主干",
+      "isTrunk": true,
+      "featured": false,
+      "color": "#0a6fb1",
+      "location": "燕山大学 · 东西双校区",
+      "coord": "39.90°N 119.53°E",
+      "since": "2017.07.14",
+      "description": "自 2017 年创会起延续至今的协会核心脉络：四部门协作体系、公开课沉淀、校园技术实践、官网与知识库工程化演进。"
+    },
+    {
+      "id": "east-102",
+      "code": "east/102",
+      "name": "东区 102 支线",
+      "shortName": "东区 102",
+      "role": "东区办公室支线",
+      "isTrunk": false,
+      "featured": true,
+      "parentBranch": "main",
+      "color": "#0e7c7b",
+      "location": "四舍与五舍间平房 102（雁鸣湖餐厅对面）",
+      "coord": "39.9035°N 119.5343°E",
+      "since": "2017.07.14",
+      "description": "随协会成立同步投入使用的首个办公与交流据点，承载早期创会、公开课备课、招新答疑与无数个深夜调试之夜。"
+    },
+    {
+      "id": "west-503",
+      "code": "west/503",
+      "name": "西区 503 支线",
+      "shortName": "西区 503",
+      "role": "西区办公室支线",
+      "isTrunk": false,
+      "featured": true,
+      "parentBranch": "main",
+      "color": "#a66314",
+      "location": "美术馆 A503",
+      "coord": "39.9132°N 119.5195°E",
+      "since": "2022",
+      "description": "第 6 届正式启用的西区据点，开启东西区双办公室协同格局，承接西区日常授课、项目协作与校园一线技术维护。"
+    }
+  ],
+  "eras": [
+    {
+      "id": "genesis",
+      "code": "ERA 01",
+      "title": "创会与启程 · 从 102 出发",
+      "span": "2017 — 2021",
+      "summary": "燕山大学大学生网络信息协会成立，东区 102 同步启用，四部门授课与实践机制逐步成型。"
+    },
+    {
+      "id": "dual-campus",
+      "code": "ERA 02",
+      "title": "双校区并行 · 102 与 503 接力",
+      "span": "2022 — 2024",
+      "summary": "西区 503 投入使用，双据点覆盖东西区日常协作，技术实践从社团课堂走向校园一线。"
+    },
+    {
+      "id": "platform",
+      "code": "ERA 03",
+      "title": "工程化沉淀",
+      "span": "2025 — 至今",
+      "summary": "授课日历、YUNA.BLOG、知识库与命令行工具体系陆续落成，协会的协作方式从口口相传走向文档与工具沉淀。"
+    }
+  ],
+  "events": [
+    {
+      "id": "2017-founding",
+      "date": "2017.07.14",
+      "sortKey": "2017-07-14-01",
+      "year": 2017,
+      "term": "第 1 届",
+      "branch": "main",
+      "kind": "root",
+      "era": "genesis",
+      "ref": "init · v1.0",
+      "title": "燕山大学大学生网络信息协会（YUNA）正式成立",
+      "summary": "在燕山大学成立大学生网络信息协会，确立“学习、实践、分享”的技术社团基因，开启协会历程的起点。",
+      "details": [
+        "协会面向全校对计算机与网络技术有热情的同学，逐步围绕 Web 开发、网络安全、系统运维与组织宣传展开日常学习与协作。",
+        "2017 年 7 月 14 日成为协会创会日，此后的每一届招新、公开课与项目迭代都从这条主线延续下来。"
+      ],
+      "departments": [
+        "开发部",
+        "网络安全部",
+        "运维部",
+        "组宣部"
+      ],
+      "tags": [
+        "创会日",
+        "起点",
+        "第 1 届"
+      ],
+      "location": "燕山大学",
+      "links": [
+        {
+          "label": "认识协会",
+          "href": "https://www.yuna.team/team.html"
+        }
+      ],
+      "photos": [],
+      "source": "协会档案",
+      "sample": false
+    },
+    {
+      "id": "2017-east-102",
+      "date": "2017.07.14",
+      "sortKey": "2017-07-14-02",
+      "year": 2017,
+      "term": "第 1 届",
+      "branch": "east-102",
+      "kind": "branch-start",
+      "fromBranch": "main",
+      "era": "genesis",
+      "ref": "checkout -b east/102",
+      "title": "东区办公室 102 同步投入使用",
+      "summary": "四舍与五舍间平房 102（雁鸣湖餐厅对面）正式启用，成为 YUNA 的首个校内办公与交流据点。",
+      "details": [
+        "东区 102 与协会成立同步投入使用，承担值班答疑、部门例会、招新面试与技术研讨等日常活动。",
+        "此后的每一届里，很多同学的第一场协会交流、第一次一起调代码、第一次筹备公开课，都是在这间平房里开始的。"
+      ],
+      "departments": [
+        "运维部",
+        "组宣部"
+      ],
+      "tags": [
+        "东区 102",
+        "首个据点",
+        "雁鸣湖餐厅对面"
+      ],
+      "location": "东区 · 四舍与五舍间平房 102",
+      "links": [
+        {
+          "label": "查看办公室地图",
+          "href": "https://www.yuna.team/team.html#office"
+        }
+      ],
+      "photos": [],
+      "source": "协会档案",
+      "sample": false
+    },
+    {
+      "id": "2018-open-classes",
+      "date": "2018.10",
+      "sortKey": "2018-10-01-01",
+      "year": 2018,
+      "term": "第 2 届",
+      "branch": "main",
+      "kind": "sync",
+      "linksTo": [
+        "east-102"
+      ],
+      "era": "genesis",
+      "ref": "feat/curriculum",
+      "title": "首轮公开课与四部门方向分组体系成型",
+      "summary": "围绕开发、运维、网络安全与组宣逐步形成日常授课与项目实战机制，新人从零也能跟着前辈一起动手。",
+      "details": [
+        "以“上届讲给下届听、下届再把接力棒递给新人”为节奏，各方向开始系统性整理入门课件与实操练习。"
+      ],
+      "departments": [
+        "开发部",
+        "网络安全部",
+        "运维部",
+        "组宣部"
+      ],
+      "tags": [
+        "公开课",
+        "传帮带",
+        "四部门"
+      ],
+      "location": "东区 102 · 教学楼教室",
+      "links": [
+        {
+          "label": "了解四个部门",
+          "href": "https://www.yuna.team/departments.html"
+        }
+      ],
+      "photos": [],
+      "source": "征集示例",
+      "sample": true
+    },
+    {
+      "id": "2019-102-first-deploy",
+      "date": "2019.09",
+      "sortKey": "2019-09-15-01",
+      "year": 2019,
+      "term": "第 3 届",
+      "branch": "east-102",
+      "kind": "milestone",
+      "era": "genesis",
+      "ref": "east/102 · night-build",
+      "title": "东区 102 的项目实践与深夜调试记忆",
+      "summary": "从写下第一行代码到把自己的页面部署上线，东区 102 的灯光见证了早期成员把想法做成作品的夜晚。",
+      "details": [
+        "围绕校园工具、Web 练习与服务器配置，成员在东区 102 值班间隙互相看日志、解报错，形成结对排错的社团氛围。"
+      ],
+      "departments": [
+        "开发部",
+        "运维部"
+      ],
+      "tags": [
+        "东区 102",
+        "深夜调试",
+        "一起动手"
+      ],
+      "location": "东区 · 平房 102",
+      "links": [],
+      "photos": [],
+      "source": "征集示例",
+      "sample": true
+    },
+    {
+      "id": "2020-cloud-collab",
+      "date": "2020.05",
+      "sortKey": "2020-05-01-01",
+      "year": 2020,
+      "term": "第 4 届",
+      "branch": "main",
+      "kind": "milestone",
+      "era": "genesis",
+      "ref": "chore/remote-sync",
+      "title": "线上公开课与云端协作延续日常节奏",
+      "summary": "特殊时期将授课、题解复盘与项目评审搬到线上，文档沉淀与远程协作成为协会延续至今的习惯。",
+      "details": [
+        "即使离线聚会受限，各部门仍通过线上会议与共享文档保持每周技术分享、代码评审与招新答疑节奏。"
+      ],
+      "departments": [
+        "开发部",
+        "网络安全部",
+        "运维部",
+        "组宣部"
+      ],
+      "tags": [
+        "线上公开课",
+        "远程协作",
+        "文档沉淀"
+      ],
+      "location": "线上协作 · 云端",
+      "links": [],
+      "photos": [],
+      "source": "征集示例",
+      "sample": true
+    },
+    {
+      "id": "2022-west-503",
+      "date": "2022",
+      "sortKey": "2022-03-01-01",
+      "year": 2022,
+      "term": "第 6 届",
+      "branch": "west-503",
+      "kind": "branch-start",
+      "fromBranch": "main",
+      "linksTo": [
+        "east-102"
+      ],
+      "era": "dual-campus",
+      "ref": "checkout -b west/503",
+      "title": "西区办公室 503 投入使用，双校区格局成型",
+      "summary": "美术馆 A503 正式启用，东区 102 与西区 503 形成双校区办公格局，日常授课、讨论与项目协作覆盖东西区。",
+      "details": [
+        "西区 503 落地美术馆 A503，打破了东西校区之间的空间隔阂，西区成员也能就近值班、备课与讨论项目。",
+        "自此协会形成“协会主线 + 东区 102 / 西区 503 支线并行运转”的协作版图。"
+      ],
+      "departments": [
+        "运维部",
+        "组宣部",
+        "开发部",
+        "网络安全部"
+      ],
+      "tags": [
+        "西区 503",
+        "美术馆 A503",
+        "双校区"
+      ],
+      "location": "西区 · 美术馆 A503",
+      "links": [
+        {
+          "label": "查看西区 503 位置",
+          "href": "https://www.yuna.team/team.html#office"
+        }
+      ],
+      "photos": [],
+      "source": "协会档案",
+      "sample": false
+    },
+    {
+      "id": "2022-visual-archive",
+      "date": "2022.10",
+      "sortKey": "2022-10-15-01",
+      "year": 2022,
+      "term": "第 6 届",
+      "branch": "east-102",
+      "kind": "sync",
+      "linksTo": [
+        "west-503"
+      ],
+      "era": "dual-campus",
+      "ref": "east/102 ↔ west/503",
+      "title": "双校区招新宣讲与视觉档案同步推进",
+      "summary": "从招新海报、宣讲课件到活动影像记录，东西区同步开展新生见面与答疑，为每一届留下可回看的现场画面。",
+      "details": [
+        "组宣部与各技术部门协同整理视觉规范、宣讲物料与活动档案，让不同校区的同学拥有一致的入社体验。"
+      ],
+      "departments": [
+        "组宣部"
+      ],
+      "tags": [
+        "招新宣讲",
+        "视觉物料",
+        "双校区联动"
+      ],
+      "location": "东区 102 · 西区 503",
+      "links": [
+        {
+          "label": "了解组宣部",
+          "href": "https://www.yuna.team/department-publicity.html"
+        }
+      ],
+      "photos": [],
+      "source": "征集示例",
+      "sample": true
+    },
+    {
+      "id": "2023-ctf-lab",
+      "date": "2023.04",
+      "sortKey": "2023-04-10-01",
+      "year": 2023,
+      "term": "第 7 届",
+      "branch": "east-102",
+      "kind": "sync",
+      "linksTo": [
+        "main"
+      ],
+      "era": "dual-campus",
+      "ref": "sec/ctf-writeups",
+      "title": "安全靶场与 CTF 题库持续沉淀",
+      "summary": "围绕 Web 安全、逆向工程与基础攻防整理内部训练题目与赛后复盘笔记，让新人顺着题解就能入门。",
+      "details": [
+        "网络安全部通过内部靶场、训练营和复盘文章，把零散的比赛经验沉淀成可复用的学习路线。"
+      ],
+      "departments": [
+        "网络安全部"
+      ],
+      "tags": [
+        "CTF",
+        "安全靶场",
+        "复盘沉淀"
+      ],
+      "location": "东区 102 · 安全训练营",
+      "links": [
+        {
+          "label": "了解网络安全部",
+          "href": "https://www.yuna.team/department-security.html"
+        }
+      ],
+      "photos": [],
+      "source": "征集示例",
+      "sample": true
+    },
+    {
+      "id": "2024-domestic-os",
+      "date": "2024",
+      "sortKey": "2024-06-01-01",
+      "year": 2024,
+      "term": "第 8 届",
+      "branch": "west-503",
+      "kind": "sync",
+      "linksTo": [
+        "main"
+      ],
+      "era": "dual-campus",
+      "ref": "ops/domestic-os",
+      "title": "配合学校开展西区国产系统安装与维护",
+      "summary": "组织成员深度参与西区国产操作系统部署、环境适配与日常维护工作，将技术实践真正落到校园一线。",
+      "details": [
+        "依托西区 503 据点就近响应，运维与协作团队成批次完成系统安装、驱动与软件环境适配以及现场排障。",
+        "这是协会技术能力反哺校园服务的代表性实践，也锻炼了成员面对真实生产环境的协作与应急能力。"
+      ],
+      "departments": [
+        "运维部",
+        "开发部"
+      ],
+      "tags": [
+        "国产系统",
+        "西区实践",
+        "现场维护"
+      ],
+      "location": "燕山大学西区 · 美术馆 A503",
+      "links": [
+        {
+          "label": "了解运维部",
+          "href": "https://www.yuna.team/department-ops.html"
+        }
+      ],
+      "photos": [],
+      "source": "协会档案",
+      "sample": false
+    },
+    {
+      "id": "2025-lesson-calendar",
+      "date": "2025",
+      "sortKey": "2025-09-01-01",
+      "year": 2025,
+      "term": "第 8—9 届",
+      "branch": "main",
+      "kind": "sync",
+      "linksTo": [
+        "east-102",
+        "west-503"
+      ],
+      "era": "platform",
+      "ref": "feat/ics-calendar",
+      "title": "授课计划与分部门 ICS 日历订阅体系上线",
+      "summary": "全协会与四部门公开课支持标准 ICS 日历订阅，课程调整与地点变更自动同步到手机与电脑日历。",
+      "details": [
+        "无论课程安排在东区还是西区，成员都可按学期或按部门订阅实时课表，减少信息遗漏。",
+        "公开课与讲义链接同步打通，授课排期与学习资料首次实现结构化联动。"
+      ],
+      "departments": [
+        "开发部",
+        "网络安全部",
+        "运维部",
+        "组宣部"
+      ],
+      "tags": [
+        "授课计划",
+        "ICS 日历",
+        "校园工具"
+      ],
+      "location": "全协会 · 线上线下一体",
+      "links": [
+        {
+          "label": "查看授课计划",
+          "href": "https://www.yuna.team/lesson-plan.html"
+        }
+      ],
+      "photos": [],
+      "source": "协会档案",
+      "sample": false
+    },
+    {
+      "id": "2026-yuna-ecosystem",
+      "date": "2026",
+      "sortKey": "2026-05-01-01",
+      "year": 2026,
+      "term": "第 9 届",
+      "branch": "main",
+      "kind": "sync",
+      "linksTo": [
+        "east-102",
+        "west-503"
+      ],
+      "era": "platform",
+      "ref": "release/v2-ecosystem",
+      "title": "YUNA.BLOG、知识库与 yuna CLI 体系落成",
+      "summary": "官网架构升级、docs.yuna.team 资料库与终端命令行工具陆续上线，历届技术积累有了统一的公开入口。",
+      "details": [
+        "YUNA.BLOG 基于 Cloudflare Pages / D1 / R2 完成工程化重构，统一承载文章、成员档案、名人堂、项目目录与授课计划。",
+        "docs.yuna.team 成为各部门授课讲义的唯一资料源；yuna CLI（yuna-team）将读文章、查课表、看项目与离线数据包小游戏带进终端。"
+      ],
+      "departments": [
+        "开发部",
+        "运维部",
+        "网络安全部",
+        "组宣部"
+      ],
+      "tags": [
+        "YUNA.BLOG",
+        "知识库",
+        "yuna CLI"
+      ],
+      "location": "www.yuna.team · docs.yuna.team",
+      "links": [
+        {
+          "label": "浏览协会项目",
+          "href": "https://www.yuna.team/projects.html"
+        },
+        {
+          "label": "了解 yuna CLI",
+          "href": "https://www.yuna.team/cli"
+        },
+        {
+          "label": "访问知识库",
+          "href": "https://docs.yuna.team/"
+        }
+      ],
+      "photos": [],
+      "source": "协会档案",
+      "sample": false
+    },
+    {
+      "id": "2026-archive-call",
+      "date": "2026.12",
+      "sortKey": "2026-12-23-01",
+      "year": 2026,
+      "term": "第 9 届",
+      "branch": "west-503",
+      "kind": "sync",
+      "linksTo": [
+        "east-102"
+      ],
+      "era": "platform",
+      "ref": "docs/archive",
+      "title": "口述档案与双校区老照片征集",
+      "summary": "面向历届成员征集东区 102、西区 503 与各部门的真实记忆，把散落的片段拼回时间线。",
+      "details": [
+        "无论你在 102 通宵改过 Bug，还是在 503 拉过第一根网线，都欢迎为这条时间线补上一枚节点。"
+      ],
+      "departments": [
+        "组宣部",
+        "开发部"
+      ],
+      "tags": [
+        "档案征集",
+        "老照片",
+        "口述史"
+      ],
+      "location": "东区 102 · 西区 503",
+      "links": [
+        {
+          "label": "关于协会",
+          "href": "https://www.yuna.team/team.html"
+        }
+      ],
+      "photos": [],
+      "source": "征集示例",
+      "sample": true
+    }
+  ]
+}

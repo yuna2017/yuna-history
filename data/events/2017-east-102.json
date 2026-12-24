@@ -1,0 +1,37 @@
+{
+  "id": "2017-east-102",
+  "date": "2017.07.14",
+  "sortKey": "2017-07-14-02",
+  "year": 2017,
+  "term": "第 1 届",
+  "branch": "east-102",
+  "kind": "branch-start",
+  "fromBranch": "main",
+  "era": "genesis",
+  "ref": "checkout -b east/102",
+  "title": "东区办公室 102 同步投入使用",
+  "summary": "四舍与五舍间平房 102（雁鸣湖餐厅对面）正式启用，成为 YUNA 的首个校内办公与交流据点。",
+  "details": [
+    "东区 102 与协会成立同步投入使用，承担值班答疑、部门例会、招新面试与技术研讨等日常活动。",
+    "此后的每一届里，很多同学的第一场协会交流、第一次一起调代码、第一次筹备公开课，都是在这间平房里开始的。"
+  ],
+  "departments": [
+    "运维部",
+    "组宣部"
+  ],
+  "tags": [
+    "东区 102",
+    "首个据点",
+    "雁鸣湖餐厅对面"
+  ],
+  "location": "东区 · 四舍与五舍间平房 102",
+  "links": [
+    {
+      "label": "查看办公室地图",
+      "href": "https://www.yuna.team/team.html#office"
+    }
+  ],
+  "photos": [],
+  "source": "协会档案",
+  "sample": false
+}
