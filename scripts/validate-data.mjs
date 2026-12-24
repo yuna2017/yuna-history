@@ -52,7 +52,15 @@ if (process.argv[2]) {
     }
     return ev;
   });
-  data = { version: metaDoc.version || 2, meta: metaDoc.meta || {}, eras: metaDoc.eras || [], branches, events };
+  const galleryDir = path.join(rootDir, "data", "gallery");
+  const gallery = fs.existsSync(galleryDir)
+    ? fs.readdirSync(galleryDir).filter((f) => f.endsWith(".json")).sort().map((f) => {
+        const g = JSON.parse(fs.readFileSync(path.join(galleryDir, f), "utf8"));
+        if (f !== `${g.id}.json`) errors.push(`照片墙文件名 "${f}" 与内部 id "${g.id}" 不一致`);
+        return g;
+      })
+    : [];
+  data = { version: metaDoc.version || 2, meta: metaDoc.meta || {}, eras: metaDoc.eras || [], branches, events, gallery };
   console.log(`校验拆片目录：data/meta.json + data/branches.json + data/events/ (${files.length} 个文件)`);
 }
 
@@ -138,9 +146,21 @@ for (const ev of data.events || []) {
   if (ev.sample) sampleCount += 1;
 }
 
+const galleryIds = new Set();
+for (const g of data.gallery || []) {
+  if (!g.id || !SLUG_RE.test(g.id)) errors.push(`照片墙照片 id "${g.id}" 不合法`);
+  if (galleryIds.has(g.id)) errors.push(`照片墙照片 id 重复：${g.id}`);
+  galleryIds.add(g.id);
+  if (!g.caption) errors.push(`照片墙照片 "${g.id}" 缺少说明 caption`);
+  if (!g.date || !/\d{4}/.test(g.date)) errors.push(`照片墙照片 "${g.id}" 的日期需包含四位年份`);
+  if (!isSafePhotoSrc(g.src)) errors.push(`照片墙照片 "${g.id}" 的地址 "${g.src}" 不合法`);
+  if (g.branch && !branchIds.has(g.branch)) errors.push(`照片墙照片 "${g.id}" 引用了未知分支 "${g.branch}"`);
+  if (g.eventId && !eventIds.has(g.eventId)) warnings.push(`照片墙照片 "${g.id}" 关联的节点 "${g.eventId}" 不存在`);
+}
+
 const years = (data.events || []).map((e) => Number(e.year)).filter(Number.isFinite);
 console.log(
-  `统计：${branchIds.size} 条分支 · ${eventIds.size} 枚节点（已确认 ${eventIds.size - sampleCount} / 征集示例 ${sampleCount}）· 年份跨度 ${years.length ? `${Math.min(...years)}—${Math.max(...years)}` : "-"}`,
+  `统计：${branchIds.size} 条分支 · ${eventIds.size} 枚节点（已确认 ${eventIds.size - sampleCount} / 征集示例 ${sampleCount}）· 照片墙 ${galleryIds.size} 张 · 年份跨度 ${years.length ? `${Math.min(...years)}—${Math.max(...years)}` : "-"}`,
 );
 
 if (warnings.length) {

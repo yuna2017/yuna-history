@@ -40,6 +40,11 @@ const state = {
   // 审核预览：时间线临时显示“合并后”的样子，不影响存档
   previewing: false,
   previewFocusId: null,
+  previewGalleryIds: new Set(),
+
+  // 当前显示的数据来源：public（主线）或 draft（管理员编辑时的草稿）
+  source: "public",
+  galleryLimit: 24,
 };
 
 const dom = {
@@ -99,6 +104,16 @@ const dom = {
   lightboxClose: document.querySelector("[data-lightbox-close]"),
   lightboxImg: document.querySelector("[data-lightbox-img]"),
   lightboxCaption: document.querySelector("[data-lightbox-caption]"),
+  lightboxEvent: document.querySelector("[data-lightbox-event]"),
+
+  gallerySection: document.querySelector("[data-gallery-section]"),
+  galleryYears: document.querySelector("[data-gallery-years]"),
+  galleryCount: document.querySelector("[data-gallery-count]"),
+  galleryEmpty: document.querySelector("[data-gallery-empty]"),
+  galleryUpload: document.querySelector("[data-gallery-upload]"),
+  galleryMoreWrap: document.querySelector("[data-gallery-more-wrap]"),
+  galleryMore: document.querySelector("[data-gallery-more]"),
+  navGallery: document.querySelector("[data-nav-gallery]"),
   toast: document.querySelector("[data-toast]"),
   filterFab: document.querySelector("[data-filter-fab]"),
   filterFabState: document.querySelector("[data-filter-fab-state]"),
@@ -207,7 +222,113 @@ function hydrateData(data, { isCustom = false, preserveFilters = false } = {}) {
   renderStaticSections();
   renderFilterControls();
   renderAllGraphs();
+  renderGallery();
   startUptimeClock(data.meta?.foundedUtc8);
+}
+
+// ---------- 照片墙 ----------
+
+/** 照片墙的全部照片：单独上传的照片 + 各节点里的照片，按时间倒序 */
+function collectWallPhotos() {
+  const items = (state.rawData?.gallery || []).map((g) => ({
+    key: `g:${g.id}`,
+    galleryId: g.id,
+    src: g.src,
+    caption: g.caption,
+    credit: g.credit || "",
+    date: g.date,
+    year: Number(g.year) || Number(String(g.date).slice(0, 4)),
+    sortKey: g.sortKey || g.date,
+    branch: g.branch || "",
+    eventId: g.eventId && state.events.some((e) => e.id === g.eventId) ? g.eventId : "",
+  }));
+  for (const ev of state.events) {
+    (ev.photos || []).forEach((p, i) => {
+      items.push({
+        key: `e:${ev.id}:${i}`,
+        galleryId: "",
+        src: p.src,
+        caption: p.caption || ev.title,
+        credit: p.credit || "",
+        date: ev.date,
+        year: Number(ev.year),
+        sortKey: `${ev.sortKey || ev.date}-${String(i).padStart(2, "0")}`,
+        branch: ev.branch,
+        eventId: ev.id,
+      });
+    });
+  }
+  return items.sort((a, b) => (a.sortKey < b.sortKey ? 1 : a.sortKey > b.sortKey ? -1 : 0));
+}
+
+function renderWallTile(p) {
+  const b = state.branchMap.get(p.branch);
+  const ev = p.eventId ? state.events.find((e) => e.id === p.eventId) : null;
+  const target = p.galleryId && state.previewGalleryIds.has(p.galleryId);
+  const cap = `${p.caption}${p.credit ? ` · 供图：${p.credit}` : ""}`;
+  const editBtns =
+    state.editMode && state.isAdmin && p.galleryId && !state.previewing
+      ? `<span class="wall-tile-actions">
+           <button type="button" class="event-toggle-btn" data-gallery-edit="${escapeHtml(p.galleryId)}">编辑</button>
+           <button type="button" class="event-toggle-btn is-danger" data-gallery-delete="${escapeHtml(p.galleryId)}">删除</button>
+         </span>`
+      : "";
+  return `
+    <figure class="wall-tile${target ? " is-preview-target" : ""}" style="${branchStyleVars(b)}">
+      <button
+        type="button"
+        class="wall-tile-img"
+        data-wall-open
+        data-lightbox-src="${escapeHtml(p.src)}"
+        data-lightbox-cap="${escapeHtml(cap)}"
+        data-wall-event="${escapeHtml(p.eventId)}"
+      >
+        <img src="${escapeHtml(p.src)}" alt="${escapeHtml(p.caption)}" loading="lazy" decoding="async" />
+      </button>
+      <figcaption>
+        <span class="wall-tile-caption">${escapeHtml(p.caption)}</span>
+        <span class="wall-tile-meta">
+          ${target ? `<span class="preview-badge">待审核</span>` : ""}
+          <time class="num-tabular">${escapeHtml(p.date)}</time>
+          ${b ? `<span class="branch-dot" aria-hidden="true"></span>${escapeHtml(b.shortName)}` : ""}
+          ${ev ? `<span class="wall-tile-event">· ${escapeHtml(ev.title)}</span>` : ""}
+        </span>
+        ${editBtns}
+      </figcaption>
+    </figure>`;
+}
+
+function renderGallery() {
+  if (!dom.gallerySection) return;
+  const photos = collectWallPhotos();
+  const loggedIn = state.editMode;
+  const show = photos.length > 0 || loggedIn;
+  dom.gallerySection.hidden = !show;
+  if (dom.navGallery) dom.navGallery.hidden = !show;
+  if (dom.galleryUpload) dom.galleryUpload.hidden = !loggedIn || state.previewing;
+  if (!show) return;
+
+  if (dom.galleryCount) dom.galleryCount.textContent = photos.length ? `共 ${photos.length} 张` : "";
+  if (dom.galleryEmpty) dom.galleryEmpty.hidden = photos.length > 0;
+
+  // 预览时把待审核的照片全部显示出来
+  const limit = state.previewGalleryIds.size ? photos.length : state.galleryLimit;
+  const shown = photos.slice(0, limit);
+  const byYear = new Map();
+  for (const p of shown) {
+    if (!byYear.has(p.year)) byYear.set(p.year, []);
+    byYear.get(p.year).push(p);
+  }
+  dom.galleryYears.innerHTML = [...byYear.entries()]
+    .map(
+      ([year, list]) => `
+      <section class="wall-year" aria-label="${year} 年">
+        <h3 class="wall-year-title num-tabular">${year}</h3>
+        <div class="wall-grid">${list.map(renderWallTile).join("")}</div>
+      </section>`,
+    )
+    .join("");
+  if (dom.galleryMoreWrap) dom.galleryMoreWrap.hidden = shown.length >= photos.length;
 }
 
 function renderStaticSections() {
@@ -1001,11 +1122,15 @@ function startUptimeClock(foundedIso) {
   uptimeTimer = setInterval(tick, 1000);
 }
 
-function openLightbox(src, caption) {
+function openLightbox(src, caption, { eventId = "" } = {}) {
   if (!dom.lightbox || !dom.lightboxImg) return;
   dom.lightboxImg.src = src;
   dom.lightboxImg.alt = caption || "";
   if (dom.lightboxCaption) dom.lightboxCaption.textContent = caption || "";
+  if (dom.lightboxEvent) {
+    dom.lightboxEvent.hidden = !eventId;
+    dom.lightboxEvent.dataset.eventId = eventId || "";
+  }
   openDialog(dom.lightbox, { initialFocus: dom.lightboxClose });
 }
 
@@ -1193,6 +1318,41 @@ function bindEvents() {
   });
 
   dom.lightboxClose?.addEventListener("click", closeLightbox);
+  dom.lightboxEvent?.addEventListener("click", () => {
+    const id = dom.lightboxEvent.dataset.eventId;
+    closeLightbox();
+    if (id) focusEventById(id, { expand: true, scroll: true });
+  });
+
+  dom.gallerySection?.addEventListener("click", (e) => {
+    const open = e.target.closest("[data-wall-open]");
+    if (open) {
+      openLightbox(open.getAttribute("data-lightbox-src"), open.getAttribute("data-lightbox-cap"), {
+        eventId: open.getAttribute("data-wall-event") || "",
+      });
+      return;
+    }
+    if (e.target.closest("[data-gallery-more]")) {
+      state.galleryLimit += 24;
+      renderGallery();
+      return;
+    }
+    if (e.target.closest("[data-gallery-upload]")) {
+      editor?.openGalleryEditor(null);
+      return;
+    }
+    const edit = e.target.closest("[data-gallery-edit]");
+    if (edit) {
+      const item = (state.rawData?.gallery || []).find((g) => g.id === edit.getAttribute("data-gallery-edit"));
+      if (item) editor?.openGalleryEditor(item);
+      return;
+    }
+    const del = e.target.closest("[data-gallery-delete]");
+    if (del) {
+      const item = (state.rawData?.gallery || []).find((g) => g.id === del.getAttribute("data-gallery-delete"));
+      if (item) editor?.deleteGalleryItem(item);
+    }
+  });
   dom.lightbox?.addEventListener("click", (e) => {
     if (e.target === dom.lightbox) closeLightbox();
   });
@@ -1232,10 +1392,11 @@ let previewOnBack = null;
  * 把时间线临时切换成“投稿合并后”的样子：只改页面状态，不写任何存档。
  * 预览期间隐藏编辑入口，避免在预览数据上误操作。
  */
-function enterPreview({ bundle, focusId, label, onBack }) {
+function enterPreview({ bundle, focusId, galleryIds = [], label, onBack }) {
   if (!state.previewing) previewSaved = state.rawData;
   state.previewing = true;
   state.previewFocusId = focusId || null;
+  state.previewGalleryIds = new Set(galleryIds);
   previewOnBack = onBack || null;
   document.documentElement.classList.add("is-previewing");
   if (dom.previewLabel) dom.previewLabel.textContent = label || "";
@@ -1245,6 +1406,13 @@ function enterPreview({ bundle, focusId, label, onBack }) {
   hydrateData(bundle, { isCustom: false });
   if (focusId) {
     requestAnimationFrame(() => focusEventById(focusId, { expand: true, scroll: true }));
+  } else if (galleryIds.length) {
+    requestAnimationFrame(() => {
+      const tile = dom.gallerySection?.querySelector(".wall-tile.is-preview-target") || dom.gallerySection;
+      if (!tile) return;
+      const y = tile.getBoundingClientRect().top + window.scrollY - stickyOffset() - 16;
+      window.scrollTo({ top: Math.max(0, y), behavior: scrollBehavior() });
+    });
   }
 }
 
@@ -1258,6 +1426,7 @@ function exitPreview({ restore = true } = {}) {
   if (!state.previewing) return;
   state.previewing = false;
   state.previewFocusId = null;
+  state.previewGalleryIds = new Set();
   previewOnBack = null;
   document.documentElement.classList.remove("is-previewing");
   if (dom.previewBanner) dom.previewBanner.hidden = true;
@@ -1271,14 +1440,41 @@ function renderEventPreviewHtml(ev) {
   return `<div class="review-card-preview">${renderEventCard(ev, { expanded: true, interactive: false })}</div>`;
 }
 
-async function loadOnlineData() {
+/** 管理员编辑时看草稿，其他情况看主线 */
+function wantedSource() {
+  return state.editMode && state.isAdmin ? "draft" : "public";
+}
+
+/** 数据来源与当前身份不一致时重新加载（登录、退出、切换编辑模式后调用） */
+async function syncDataSource() {
+  if (!state.rawData || state.previewing) return;
+  const want = wantedSource();
+  if (state.source === want) return;
+  try {
+    await loadOnlineData({ preserveFilters: true });
+  } catch (err) {
+    showToast(`加载失败：${err.message}`);
+  }
+}
+
+async function loadOnlineData({ preserveFilters = false } = {}) {
+  const want = wantedSource();
+  if (want === "draft") {
+    const res = await fetch("/api/timeline?draft=1", { cache: "no-store", credentials: "same-origin" });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || !payload?.bundle) throw new Error(payload.error || `无法加载草稿（HTTP ${res.status}）`);
+    state.source = "draft";
+    hydrateData(payload.bundle, { isCustom: false, preserveFilters });
+    return;
+  }
+  state.source = "public";
   // 优先走在线 /api/timeline（Cloudflare Pages Function 读取 GitHub 最新存档），失败则降级读静态快照
   try {
     const res = await fetch("/api/timeline", { cache: "no-cache" });
     if (res.ok) {
       const payload = await res.json();
       if (payload?.bundle) {
-        hydrateData(payload.bundle, { isCustom: false });
+        hydrateData(payload.bundle, { isCustom: false, preserveFilters });
         return;
       }
     }
@@ -1288,7 +1484,7 @@ async function loadOnlineData() {
 
   const fallbackRes = await fetch(STATIC_BUNDLE_URL, { cache: "no-cache" });
   if (!fallbackRes.ok) throw new Error(`无法加载时间线快照（HTTP ${fallbackRes.status}）`);
-  hydrateData(await fallbackRes.json(), { isCustom: false });
+  hydrateData(await fallbackRes.json(), { isCustom: false, preserveFilters });
 }
 
 async function bootstrap() {
@@ -1315,6 +1511,8 @@ async function bootstrap() {
           renderTimelineRows(currentVisibleEvents);
           requestAnimationFrame(() => redrawVerticalSvg(currentVisibleEvents));
         }
+        renderGallery();
+        syncDataSource();
       }
     },
     showToast,
@@ -1328,7 +1526,9 @@ async function bootstrap() {
 async function loadAndRender() {
   dom.graphShell?.setAttribute("aria-busy", "true");
   try {
-    await Promise.all([loadOnlineData(), state.rawData ? null : editor.initAuth()]);
+    // 先确定身份，管理员直接加载草稿，避免先显示一遍主线再切换
+    if (!state.rawData) await editor.initAuth();
+    await loadOnlineData();
     if (window.location.hash.startsWith("#event-")) {
       const targetId = window.location.hash.slice("#event-".length);
       if (targetId) {

@@ -1,7 +1,7 @@
 // 审核详情与预览：投稿内容、主线现有版本、合并预检、投稿分支上的照片预览。
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ADMIN_CODE, CONTRIB_CODE, call, fakeWebpDataUrl, login, mainBundle, setupRepo } from "./helpers.mjs";
+import { ADMIN_CODE, CONTRIB_CODE, call, fakeWebpDataUrl, login, draftBundle, setupRepo } from "./helpers.mjs";
 
 const newEvent = (over = {}) => ({ id: "2026-review-node", date: "2026.04", title: "待审核节点", branch: "east-102", ...over });
 
@@ -31,7 +31,7 @@ describe("审核详情", () => {
 
   it("修改投稿：带出主线现有版本；投稿后主线又被改过时给出警告", async () => {
     const { gh, env } = setupRepo();
-    const original = mainBundle(gh).events.find((e) => e.id === "2020-cloud-collab");
+    const original = draftBundle(gh).events.find((e) => e.id === "2020-cloud-collab");
     const n = await submit(env, { event: { ...original, summary: "投稿者的修改" } }, "PUT", "/api/events/2020-cloud-collab");
     const admin = await login(env, ADMIN_CODE);
 
@@ -49,11 +49,13 @@ describe("审核详情", () => {
   it("投稿所在分支被删除后，预检报出问题且不返回预览 bundle", async () => {
     const { gh, env } = setupRepo();
     const admin = await login(env, ADMIN_CODE);
-    const branches = mainBundle(gh).branches;
+    const branches = draftBundle(gh).branches;
     await call(env, "PUT", "/api/branches", {
       cookie: admin.cookie,
       body: { branches: [...branches, { id: "north-205", name: "北区 205", parentBranch: "main" }] },
     });
+    // 投稿者看的是主线，新分支发布后才能被投稿引用
+    await call(env, "POST", "/api/draft", { cookie: admin.cookie, body: { action: "publish" } });
     const n = await submit(env, { event: newEvent({ branch: "north-205" }) });
     await call(env, "PUT", "/api/branches", { cookie: admin.cookie, body: { branches } });
 

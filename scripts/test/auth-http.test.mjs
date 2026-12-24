@@ -187,7 +187,7 @@ describe("写接口防护", () => {
       },
     });
     assert.equal(r.status, 201);
-    const ev = JSON.parse(gh.readFile("main", "data/events/2026-links.json").toString());
+    const ev = JSON.parse(gh.readFile("draft", "data/events/2026-links.json").toString());
     assert.deepEqual(ev.links.map((l) => l.label), ["c"]);
     assert.deepEqual(ev.photos.map((p) => p.src), ["https://img.example/ok.webp"]);
   });
@@ -212,7 +212,7 @@ describe("媒体接口", () => {
     }
   });
 
-  it("新上传、尚未重新部署的照片从 GitHub 主线读取", async () => {
+  it("草稿里的新照片只有管理员能读取；发布后从主线读取，所有人可见", async () => {
     const { env } = setupRepo();
     const { cookie } = await login(env, ADMIN_CODE);
     const res = await call(env, "POST", "/api/events", {
@@ -223,8 +223,16 @@ describe("媒体接口", () => {
       },
     });
     const src = res.data.bundle.events.find((e) => e.id === "2026-media").photos[0].src;
-    const media = await call(env, "GET", src);
-    assert.equal(media.status, 200);
-    assert.equal(media.headers.get("Content-Type"), "image/webp");
+
+    const asAdmin = await call(env, "GET", src, { cookie });
+    assert.equal(asAdmin.status, 200);
+    assert.match(asAdmin.headers.get("Cache-Control"), /private/);
+    assert.equal((await call(env, "GET", src)).status, 404, "访客看不到未发布的照片");
+
+    await call(env, "POST", "/api/draft", { cookie, body: { action: "publish" } });
+    const pub = await call(env, "GET", src);
+    assert.equal(pub.status, 200);
+    assert.equal(pub.headers.get("Content-Type"), "image/webp");
   });
+
 });

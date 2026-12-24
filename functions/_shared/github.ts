@@ -1,7 +1,9 @@
-import type { Env, EventItem, PendingPhotoUpload, TimelineBundle } from "./types";
+import type { Env, EventItem, GalleryItem, PendingPhotoUpload, TimelineBundle } from "./types";
 import { HttpError, MAX_PENDING_PHOTOS } from "./http";
 import {
+  canonicalBundle,
   canonicalJson,
+  normalizeGalleryInput,
   MAX_EVENT_PHOTOS,
   normalizeEventInput,
   sortEventsChronologically,
@@ -12,7 +14,10 @@ import {
 export interface GitHubConfig {
   owner: string;
   repo: string;
+  /** 主线（访客看到的内容） */
   branch: string;
+  /** 草稿分支：管理员的改动先写在这里，发布时合成一个提交进主线 */
+  draftBranch: string;
   token: string;
   authorName: string;
   authorEmail: string;
@@ -48,7 +53,7 @@ export interface PrResult {
 const BUNDLE_REPO_PATH = "public/data/timeline.bundle.json";
 const BRANCHES_REPO_PATH = "data/branches.json";
 const META_REPO_PATH = "data/meta.json";
-const PHOTO_REPO_PREFIX = "public/assets/photos/";
+export const PHOTO_REPO_PREFIX = "public/assets/photos/";
 const MEDIA_URL_PREFIX = "/api/media/";
 const SUBMIT_BRANCH_PREFIX = "submit/";
 
@@ -70,6 +75,7 @@ export function getGitHubConfig(env: Env): GitHubConfig | null {
     owner,
     repo,
     branch: (env.GITHUB_BRANCH || "main").trim() || "main",
+    draftBranch: (env.GITHUB_DRAFT_BRANCH || "draft").trim() || "draft",
     token,
     authorName: (env.GITHUB_COMMIT_AUTHOR_NAME || "YUNA History Bot").trim(),
     authorEmail: (env.GITHUB_COMMIT_AUTHOR_EMAIL || "history-bot@yuna.team").trim(),
@@ -87,15 +93,15 @@ export function requireGitHubConfig(env: Env): GitHubConfig {
   return cfg;
 }
 
-function repoPath(cfg: GitHubConfig): string {
+export function repoPath(cfg: GitHubConfig): string {
   return `/repos/${cfg.owner}/${cfg.repo}`;
 }
 
-function encodePath(p: string): string {
+export function encodePath(p: string): string {
   return p.split("/").map(encodeURIComponent).join("/");
 }
 
-async function ghRequest(
+export async function ghRequest(
   cfg: GitHubConfig,
   method: string,
   endpoint: string,
@@ -129,7 +135,7 @@ async function toGitHubError(res: Response): Promise<HttpError> {
   return new HttpError(status, msg);
 }
 
-async function ghFetch<T>(
+export async function ghFetch<T>(
   cfg: GitHubConfig,
   method: string,
   endpoint: string,
@@ -145,7 +151,7 @@ async function ghFetch<T>(
  * 以 raw 媒体类型读取文本文件（不受 Contents API 1MB 的 content 字段限制，上限 100MB）。
  * 文件不存在时返回 null。
  */
-async function ghReadText(cfg: GitHubConfig, path: string, ref: string): Promise<string | null> {
+export async function ghReadText(cfg: GitHubConfig, path: string, ref: string): Promise<string | null> {
   const res = await ghRequest(
     cfg,
     "GET",
@@ -158,7 +164,7 @@ async function ghReadText(cfg: GitHubConfig, path: string, ref: string): Promise
   return res.text();
 }
 
-async function getBranchHead(cfg: GitHubConfig, branch: string): Promise<string> {
+export async function getBranchHead(cfg: GitHubConfig, branch: string): Promise<string> {
   const ref = await ghFetch<{ object: { sha: string } }>(
     cfg,
     "GET",
@@ -185,11 +191,46 @@ export async function loadBundleFromGitHub(
 ): Promise<{ bundle: TimelineBundle; headSha: string }> {
   const cfg = requireGitHubConfig(env);
   const headSha = await getBranchHead(cfg, cfg.branch);
-  const text = await ghReadText(cfg, BUNDLE_REPO_PATH, headSha);
+  return { bundle: await loadBundleAt(cfg, headSha), headSha };
+}
+
+/** 读取某个提交上的 bundle */
+export async function loadBundleAt(cfg: GitHubConfig, commitSha: string): Promise<TimelineBundle> {
+  const text = await ghReadText(cfg, BUNDLE_REPO_PATH, commitSha);
   if (text === null) {
     throw new HttpError(500, `GitHub 仓库缺少 ${BUNDLE_REPO_PATH}`);
   }
-  return { bundle: JSON.parse(text) as TimelineBundle, headSha };
+  const bundle = JSON.parse(text) as TimelineBundle;
+  if (!Array.isArray(bundle.gallery)) bundle.gallery = [];
+  return bundle;
+}
+
+/** 草稿分支的 HEAD；分支不存在时从主线 HEAD 创建 */
+export async function ensureDraftHead(cfg: GitHubConfig): Promise<string> {
+  try {
+    return await getBranchHead(cfg, cfg.draftBranch);
+  } catch (err) {
+    if (!(err instanceof HttpError) || err.status !== 404) throw err;
+  }
+  const mainHead = await getBranchHead(cfg, cfg.branch);
+  try {
+    await ghFetch(cfg, "POST", `${repoPath(cfg)}/git/refs`, {
+      ref: `refs/heads/${cfg.draftBranch}`,
+      sha: mainHead,
+    });
+    return mainHead;
+  } catch (err) {
+    // 另一个请求刚好也在创建
+    if (err instanceof HttpError && err.status === 409) return getBranchHead(cfg, cfg.draftBranch);
+    throw err;
+  }
+}
+
+/** 管理员看到的内容：草稿分支上的 bundle */
+export async function loadDraftBundle(env: Env): Promise<{ bundle: TimelineBundle; headSha: string }> {
+  const cfg = requireGitHubConfig(env);
+  const headSha = await ensureDraftHead(cfg);
+  return { bundle: await loadBundleAt(cfg, headSha), headSha };
 }
 
 /** 站内照片地址 /api/media/<rel> 对应的仓库路径；外链照片返回 null */
@@ -200,14 +241,17 @@ export function photoRepoPathFromSrc(src: string): string | null {
   return `${PHOTO_REPO_PREFIX}${rel}`;
 }
 
-function referencedPhotoPaths(bundle: TimelineBundle): Set<string> {
+/** 节点与照片墙引用的全部站内照片（判断哪些照片已无人引用、可以删除） */
+export function referencedPhotoPaths(bundle: TimelineBundle): Set<string> {
   const out = new Set<string>();
+  const add = (src: string | undefined) => {
+    const repo = photoRepoPathFromSrc(src || "");
+    if (repo) out.add(repo);
+  };
   for (const ev of bundle.events || []) {
-    for (const p of ev.photos || []) {
-      const repo = photoRepoPathFromSrc(p.src || "");
-      if (repo) out.add(repo);
-    }
+    for (const p of ev.photos || []) add(p.src);
   }
+  for (const g of bundle.gallery || []) add(g.src);
   return out;
 }
 
@@ -368,15 +412,15 @@ export async function commitAtomicToBranch(
 }
 
 /**
- * 主线写入：读取最新 bundle -> 应用变更 -> 校验拓扑 -> 单次原子提交（拆片 + 照片 + bundle）。
- * 不再被任何节点引用的站内照片会在同一次提交里删除。遇到并发冲突最多重试 3 次。
+ * 管理员写入草稿：读取草稿上的最新 bundle -> 应用变更 -> 校验拓扑 -> 单次原子提交（拆片 + 照片 + bundle）。
+ * 不再被任何节点或照片墙引用的站内照片会在同一次提交里删除。遇到并发冲突最多重试 3 次。
+ * 访客看不到草稿，发布（draft.ts 的 publishDraft）后才进入主线。
  */
-export async function mutateMainTimeline(
+export async function mutateDraft(
   env: Env,
   opts: {
     actorName: string;
     message: string;
-    extraParents?: string[];
     apply: (bundle: TimelineBundle) => Promise<{
       nextBundle: TimelineBundle;
       upserts: FileUpsert[];
@@ -388,9 +432,10 @@ export async function mutateMainTimeline(
   const blobCache = new Map<string, string>();
 
   for (let attempt = 1; attempt <= MUTATE_MAX_ATTEMPTS; attempt += 1) {
-    const { bundle, headSha } = await loadBundleFromGitHub(env);
-    const { nextBundle, upserts, deletes } = await opts.apply(bundle);
-    nextBundle.events = sortEventsChronologically(nextBundle.events);
+    const { bundle, headSha } = await loadDraftBundle(env);
+    const applied = await opts.apply(bundle);
+    const nextBundle = canonicalBundle(applied.nextBundle);
+    const { upserts, deletes } = applied;
     validateBundleIntegrity(nextBundle);
 
     const stillUsed = referencedPhotoPaths(nextBundle);
@@ -407,9 +452,8 @@ export async function mutateMainTimeline(
 
     try {
       const commit = await commitAtomicToBranch(cfg, {
-        branch: cfg.branch,
+        branch: cfg.draftBranch,
         baseCommitSha: headSha,
-        extraParents: opts.extraParents,
         message: opts.message,
         actorName: opts.actorName,
         upserts: allUpserts,
@@ -479,24 +523,12 @@ export async function submitEventAsPullRequest(
       : bundle.events.map((e) => (e.id === prepared.event.id ? prepared.event : e));
   validateBundleIntegrity({ ...bundle, events: candidateEvents });
 
-  const ts = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
-  const prBranch = `${SUBMIT_BRANCH_PREFIX}${ts}-${randomHex(2)}-${prepared.event.id}`.slice(0, 100);
-
-  // 1. 创建新分支
-  await ghFetch(cfg, "POST", `${repoPath(cfg)}/git/refs`, {
-    ref: `refs/heads/${prBranch}`,
-    sha: headSha,
-  });
-
-  // 2. 向新分支原子提交事件拆片 + 照片
   const verb = opts.action === "create" ? "新增节点" : "编辑节点";
-  const commitMsg = `submit(timeline): ${verb} ${prepared.event.date} ${prepared.event.title} (by ${opts.actorName})`;
-
-  await commitAtomicToBranch(cfg, {
-    branch: prBranch,
-    baseCommitSha: headSha,
-    message: commitMsg,
+  return openSubmissionPr(cfg, {
+    headSha,
+    slug: prepared.event.id,
     actorName: opts.actorName,
+    commitMessage: `submit(timeline): ${verb} ${prepared.event.date} ${prepared.event.title} (by ${opts.actorName})`,
     upserts: [
       {
         path: `data/events/${prepared.event.id}.json`,
@@ -505,61 +537,166 @@ export async function submitEventAsPullRequest(
       },
       ...prepared.photoUpserts,
     ],
+    title: `[投稿] ${verb}：${prepared.event.date} ${prepared.event.title}`,
+    bodyLines: [
+      `- **操作类型**：${verb}`,
+      `- **节点 ID**：\`${prepared.event.id}\``,
+      `- **日期 / 届次**：${prepared.event.date}${prepared.event.term ? ` · ${prepared.event.term}` : ""}`,
+      `- **所属分支**：\`${prepared.event.branch}\`（\`${prepared.event.kind || "milestone"}\`）`,
+      `- **附带照片**：${prepared.photoUpserts.length} 张`,
+      ``,
+      `### 摘要`,
+      prepared.event.summary || "（无摘要）",
+    ],
+    meta: {
+      kind: "event",
+      action: opts.action,
+      eventId: prepared.event.id,
+      title: prepared.event.title,
+      branch: prepared.event.branch,
+      date: prepared.event.date,
+      photoCount: prepared.photoUpserts.length,
+      // 所改节点在投稿时的版本，审核时用来提示“投稿后又被改过”
+      ...(existing ? { baseHash: await eventFingerprint(existing) } : {}),
+    },
+  });
+}
+
+/** 投稿的公共流程：从主线切 submit/ 分支 → 一次提交写入文件 → 开 PR（失败时清理分支） */
+async function openSubmissionPr(
+  cfg: GitHubConfig,
+  opts: {
+    headSha: string;
+    slug: string;
+    actorName: string;
+    commitMessage: string;
+    upserts: FileUpsert[];
+    title: string;
+    bodyLines: string[];
+    meta: Record<string, unknown>;
+  },
+): Promise<PrResult> {
+  const ts = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
+  const prBranch = `${SUBMIT_BRANCH_PREFIX}${ts}-${randomHex(2)}-${opts.slug}`.slice(0, 100);
+
+  await ghFetch(cfg, "POST", `${repoPath(cfg)}/git/refs`, {
+    ref: `refs/heads/${prBranch}`,
+    sha: opts.headSha,
   });
 
-  // 3. 创建 Pull Request
-  const prTitle = `[投稿] ${verb}：${prepared.event.date} ${prepared.event.title}`;
-  const prMeta = {
-    action: opts.action,
-    eventId: prepared.event.id,
-    actor: opts.actorName,
-    branch: prepared.event.branch,
-    date: prepared.event.date,
-    photoCount: prepared.photoUpserts.length,
-    // 所改节点在投稿时的版本，审核时用来提示“投稿后主线上又被改过”
-    ...(existing ? { baseHash: await eventFingerprint(existing) } : {}),
-  };
-  const prBody = [
-    `## 时间线投稿审核`,
-    ``,
-    `- **投稿人**：${opts.actorName}`,
-    `- **操作类型**：${verb}`,
-    `- **节点 ID**：\`${prepared.event.id}\``,
-    `- **日期 / 届次**：${prepared.event.date}${prepared.event.term ? ` · ${prepared.event.term}` : ""}`,
-    `- **所属分支**：\`${prepared.event.branch}\`（\`${prepared.event.kind || "milestone"}\`）`,
-    `- **附带照片**：${prepared.photoUpserts.length} 张`,
-    ``,
-    `### 摘要`,
-    prepared.event.summary || "（无摘要）",
-    ``,
-    `> 请在时间线站点的「待审核投稿」面板中审核：通过时会与 timeline.bundle.json 一起原子写入主线。`,
-    ``,
-    prMetaComment(prMeta),
-  ].join("\n");
-
   try {
+    await commitAtomicToBranch(cfg, {
+      branch: prBranch,
+      baseCommitSha: opts.headSha,
+      message: opts.commitMessage,
+      actorName: opts.actorName,
+      upserts: opts.upserts,
+    });
+
+    const body = [
+      `## 时间线投稿审核`,
+      ``,
+      `- **投稿人**：${opts.actorName}`,
+      ...opts.bodyLines,
+      ``,
+      `> 请在时间线站点的「待审核投稿」面板中审核。通过后进入待发布草稿，管理员发布后上线。`,
+      ``,
+      prMetaComment({ ...opts.meta, actor: opts.actorName }),
+    ].join("\n");
+
     const pr = await ghFetch<{ number: number; html_url: string; title: string }>(
       cfg,
       "POST",
       `${repoPath(cfg)}/pulls`,
-      {
-        title: prTitle,
-        head: prBranch,
-        base: cfg.branch,
-        body: prBody,
-      },
+      { title: opts.title, head: prBranch, base: cfg.branch, body },
     );
-    return {
-      number: pr.number,
-      url: pr.html_url,
-      branch: prBranch,
-      title: pr.title,
-    };
+    return { number: pr.number, url: pr.html_url, branch: prBranch, title: pr.title };
   } catch (err) {
     // PR 没建成时清理孤立分支
     await ghFetch(cfg, "DELETE", `${repoPath(cfg)}/git/refs/heads/${encodePath(prBranch)}`).catch(() => {});
     throw err;
   }
+}
+
+/**
+ * 照片墙：把一批上传的照片变成 GalleryItem 与对应的照片文件。
+ * 每张照片一个条目，文件名 <条目 id>-<内容哈希>.<ext>。
+ */
+export async function prepareGalleryItems(
+  input: {
+    date: string;
+    branch?: string;
+    eventId?: string;
+    credit?: string;
+    photos: Array<PendingPhotoUpload & { caption?: string; credit?: string }>;
+  },
+): Promise<{ items: GalleryItem[]; photoUpserts: FileUpsert[] }> {
+  const photos = Array.isArray(input.photos) ? input.photos : [];
+  if (!photos.length) throw new HttpError(400, "请至少选择一张照片。");
+  if (photos.length > MAX_PENDING_PHOTOS) {
+    throw new HttpError(400, `单次最多上传 ${MAX_PENDING_PHOTOS} 张照片。`);
+  }
+  const items: GalleryItem[] = [];
+  const photoUpserts: FileUpsert[] = [];
+  for (const raw of photos) {
+    const decoded = validatePendingPhoto(raw);
+    const hash = await shortHashBase64(decoded.base64);
+    // 先用占位 src 校验日期等字段，拿到年份后再生成正式路径
+    const probe = normalizeGalleryInput(
+      { ...input, caption: decoded.caption, credit: decoded.credit || input.credit },
+      `p-${hash}`,
+      "/",
+    );
+    const id = `${probe.year}-${randomHex(3)}`;
+    const rel = `${probe.year}/${id}-${hash}.${decoded.ext}`;
+    items.push({ ...probe, id, src: `${MEDIA_URL_PREFIX}${rel}` });
+    photoUpserts.push({ path: `${PHOTO_REPO_PREFIX}${rel}`, content: decoded.base64, encoding: "base64" });
+  }
+  return { items, photoUpserts };
+}
+
+export function galleryFileUpserts(items: GalleryItem[]): FileUpsert[] {
+  return items.map((g) => ({
+    path: `data/gallery/${g.id}.json`,
+    content: JSON.stringify(g, null, 2) + "\n",
+    encoding: "utf-8" as const,
+  }));
+}
+
+/** 投稿者向照片墙投照片：生成 PR，审核通过后进入草稿 */
+export async function submitGalleryAsPullRequest(
+  env: Env,
+  opts: { actorName: string; items: GalleryItem[]; photoUpserts: FileUpsert[] },
+): Promise<PrResult> {
+  const cfg = requireGitHubConfig(env);
+  const { bundle, headSha } = await loadBundleFromGitHub(env);
+  validateBundleIntegrity({ ...bundle, gallery: [...(bundle.gallery || []), ...opts.items] });
+  const first = opts.items[0];
+  const n = opts.items.length;
+  return openSubmissionPr(cfg, {
+    headSha,
+    slug: first.id,
+    actorName: opts.actorName,
+    commitMessage: `submit(gallery): 照片墙 ${n} 张照片 ${first.date} (by ${opts.actorName})`,
+    upserts: [...galleryFileUpserts(opts.items), ...opts.photoUpserts],
+    title: `[投稿] 照片墙：${first.caption}${n > 1 ? ` 等 ${n} 张` : ""}`,
+    bodyLines: [
+      `- **操作类型**：照片墙投稿（${n} 张）`,
+      `- **拍摄时间**：${first.date}`,
+      ...(first.branch ? [`- **所属分支**：\`${first.branch}\``] : []),
+      ``,
+      `### 照片说明`,
+      ...opts.items.map((g) => `- ${g.caption}${g.credit ? `（供图：${g.credit}）` : ""}`),
+    ],
+    meta: {
+      kind: "gallery",
+      action: "create",
+      title: first.caption,
+      count: n,
+      date: first.date,
+      branch: first.branch || "",
+    },
+  });
 }
 
 export interface TimelinePrSummary {
@@ -569,9 +706,13 @@ export interface TimelinePrSummary {
   headBranch: string;
   createdAt: string;
   actor: string;
+  kind: "event" | "gallery";
   action: string;
-  eventId: string;
-  eventPreview?: EventItem | null;
+  /** 列表上显示的标题 / 日期 / 分支（来自 PR 元信息，不额外读文件） */
+  label: string;
+  date: string;
+  branch: string;
+  photoCount: number;
 }
 
 interface GitHubPull {
@@ -598,48 +739,46 @@ export async function listOpenSubmissions(env: Env): Promise<TimelinePrSummary[]
     "GET",
     `${repoPath(cfg)}/pulls?state=open&base=${encodeURIComponent(cfg.branch)}&per_page=50`,
   );
-
-  const out: TimelinePrSummary[] = [];
-  for (const pr of pulls.filter((p) => isOwnSubmission(cfg, p))) {
-    const meta = parsePrMeta(pr.body);
-    let eventPreview: EventItem | null = null;
-    if (meta.eventId && PR_EVENT_PATH_RE.test(`data/events/${meta.eventId}.json`)) {
-      try {
-        const text = await ghReadText(cfg, `data/events/${meta.eventId}.json`, pr.head.sha);
-        if (text) eventPreview = JSON.parse(text) as EventItem;
-      } catch {
-        // 预览失败不影响列表
-      }
-    }
-
-    out.push({
-      number: pr.number,
-      title: pr.title,
-      url: pr.html_url,
-      headBranch: pr.head.ref,
-      createdAt: pr.created_at,
-      actor: meta.actor || "投稿者",
-      action: meta.action || "create",
-      eventId: meta.eventId || "",
-      eventPreview,
+  return pulls
+    .filter((p) => isOwnSubmission(cfg, p))
+    .map((pr) => {
+      const meta = parsePrMeta(pr.body);
+      const kind = meta.kind === "gallery" ? "gallery" : "event";
+      return {
+        number: pr.number,
+        title: pr.title,
+        url: pr.html_url,
+        headBranch: pr.head.ref,
+        createdAt: pr.created_at,
+        actor: meta.actor || "投稿者",
+        kind,
+        action: meta.action || "create",
+        label: meta.title || pr.title,
+        date: meta.date || "",
+        branch: meta.branch || "",
+        photoCount: Number(kind === "gallery" ? meta.count : meta.photoCount) || 0,
+      };
     });
-  }
-
-  return out;
 }
 
+const PR_GALLERY_PATH_RE = /^data\/gallery\/([a-z0-9][a-z0-9_-]{1,63})\.json$/;
+
 interface SubmissionContent {
-  eventFile: { path: string; id: string };
+  kind: "event" | "gallery";
+  /** kind = event 时：节点文件与清洗后的节点 */
+  eventFile: { path: string; id: string } | null;
+  event: EventItem | null;
+  /** kind = gallery 时：清洗后的照片墙条目 */
+  gallery: GalleryItem[];
   photoUpserts: FileUpsert[];
   /** 投稿新增的照片相对路径（<年>/<文件名>），用于审核时预览 */
   newPhotos: string[];
-  /** 按在线编辑同一规则清洗后的节点 */
-  event: EventItem;
 }
 
 /**
- * 读取并检查投稿 PR 的内容：只允许 1 个事件文件 + 若干照片，
- * 事件文件按在线编辑的同一规则重新清洗（分支上的文件可能被人手工改过）。
+ * 读取并检查投稿 PR 的内容。只允许两种形状：
+ *   1 个节点文件 + 若干照片；或 1~6 个照片墙文件 + 对应照片。
+ * 文件内容按在线编辑的同一规则重新清洗（分支上的文件可能被人手工改过）。
  */
 async function readSubmissionContent(cfg: GitHubConfig, pr: GitHubPull): Promise<SubmissionContent> {
   const prNumber = pr.number;
@@ -648,6 +787,7 @@ async function readSubmissionContent(cfg: GitHubConfig, pr: GitHubPull): Promise
   >(cfg, "GET", `${repoPath(cfg)}/pulls/${prNumber}/files?per_page=100`);
 
   let eventFile: { path: string; id: string } | null = null;
+  const galleryFiles: Array<{ path: string; id: string }> = [];
   const photoUpserts: FileUpsert[] = [];
   const newPhotos: string[] = [];
   for (const f of files) {
@@ -656,8 +796,13 @@ async function readSubmissionContent(cfg: GitHubConfig, pr: GitHubPull): Promise
     }
     const ev = f.filename.match(PR_EVENT_PATH_RE);
     if (ev) {
-      if (eventFile) throw new HttpError(400, `PR #${prNumber} 包含多个事件文件，请在 GitHub 上人工处理。`);
+      if (eventFile) throw new HttpError(400, `PR #${prNumber} 包含多个节点文件，请在 GitHub 上人工处理。`);
       eventFile = { path: f.filename, id: ev[1] };
+      continue;
+    }
+    const gm = f.filename.match(PR_GALLERY_PATH_RE);
+    if (gm) {
+      galleryFiles.push({ path: f.filename, id: gm[1] });
       continue;
     }
     if (PR_PHOTO_PATH_RE.test(f.filename)) {
@@ -667,19 +812,51 @@ async function readSubmissionContent(cfg: GitHubConfig, pr: GitHubPull): Promise
     }
     throw new HttpError(400, `PR #${prNumber} 包含不允许的文件 ${f.filename}，请在 GitHub 上人工处理。`);
   }
-  if (!eventFile) {
-    throw new HttpError(400, `PR #${prNumber} 中没有事件文件。`);
+  if (eventFile && galleryFiles.length) {
+    throw new HttpError(400, `PR #${prNumber} 同时包含节点和照片墙文件，请在 GitHub 上人工处理。`);
+  }
+  if (galleryFiles.length > MAX_PENDING_PHOTOS) {
+    throw new HttpError(400, `PR #${prNumber} 的照片墙照片超过 ${MAX_PENDING_PHOTOS} 张，请在 GitHub 上人工处理。`);
+  }
+  if (!eventFile && !galleryFiles.length) {
+    throw new HttpError(400, `PR #${prNumber} 中没有节点或照片墙文件。`);
   }
 
-  const text = await ghReadText(cfg, eventFile.path, pr.head.sha);
-  if (!text) throw new HttpError(404, `PR #${prNumber} 的事件文件读取失败。`);
-  let rawEvent: Partial<EventItem>;
-  try {
-    rawEvent = JSON.parse(text);
-  } catch {
-    throw new HttpError(400, `PR #${prNumber} 的事件文件不是合法 JSON。`);
+  const readJson = async (path: string): Promise<Record<string, unknown>> => {
+    const text = await ghReadText(cfg, path, pr.head.sha);
+    if (!text) throw new HttpError(404, `PR #${prNumber} 的文件 ${path} 读取失败。`);
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new HttpError(400, `PR #${prNumber} 的文件 ${path} 不是合法 JSON。`);
+    }
+  };
+
+  if (eventFile) {
+    const raw = (await readJson(eventFile.path)) as Partial<EventItem>;
+    return {
+      kind: "event",
+      eventFile,
+      event: normalizeEventInput(raw, eventFile.id),
+      gallery: [],
+      photoUpserts,
+      newPhotos,
+    };
   }
-  return { eventFile, photoUpserts, newPhotos, event: normalizeEventInput(rawEvent, eventFile.id) };
+
+  const gallery: GalleryItem[] = [];
+  const photoSet = new Set(photoUpserts.map((u) => u.path));
+  for (const gf of galleryFiles) {
+    const raw = (await readJson(gf.path)) as Partial<GalleryItem>;
+    const src = String(raw.src || "");
+    const repo = photoRepoPathFromSrc(src);
+    // 照片墙条目的照片必须是本次投稿一起上传的那张
+    if (!repo || !photoSet.has(repo)) {
+      throw new HttpError(400, `PR #${prNumber} 的照片墙条目 ${gf.id} 没有对应的照片文件，请在 GitHub 上人工处理。`);
+    }
+    gallery.push(normalizeGalleryInput(raw, gf.id, src));
+  }
+  return { kind: "gallery", eventFile: null, event: null, gallery, photoUpserts, newPhotos };
 }
 
 async function getOwnOpenSubmission(cfg: GitHubConfig, prNumber: number): Promise<GitHubPull> {
@@ -693,10 +870,24 @@ async function getOwnOpenSubmission(cfg: GitHubConfig, prNumber: number): Promis
   return pr;
 }
 
-/** 节点内容指纹：投稿时记下所改节点的版本，审核时用来判断主线上是否又被改过 */
+/** 节点内容指纹：投稿时记下所改节点的版本，审核时用来判断是否又被改过 */
 async function eventFingerprint(ev: EventItem): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalJson(ev)));
   return Array.from(new Uint8Array(buf).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** 把投稿内容并入一份 bundle（审核预览与合并共用） */
+function applySubmission(bundle: TimelineBundle, sub: SubmissionContent): TimelineBundle {
+  if (sub.kind === "event" && sub.event) {
+    const ev = sub.event;
+    const exists = bundle.events.some((e) => e.id === ev.id);
+    return {
+      ...bundle,
+      events: exists ? bundle.events.map((e) => (e.id === ev.id ? ev : e)) : [...bundle.events, ev],
+    };
+  }
+  const ids = new Set(sub.gallery.map((g) => g.id));
+  return { ...bundle, gallery: [...(bundle.gallery || []).filter((g) => !ids.has(g.id)), ...sub.gallery] };
 }
 
 export interface SubmissionDetail {
@@ -706,50 +897,52 @@ export interface SubmissionDetail {
   headBranch: string;
   createdAt: string;
   actor: string;
+  kind: "event" | "gallery";
   action: "create" | "update";
-  /** 清洗后的投稿节点 */
-  event: EventItem;
-  /** 主线上的现有版本（新增投稿为 null） */
+  /** kind = event：清洗后的投稿节点与草稿上的现有版本 */
+  event: EventItem | null;
   currentEvent: EventItem | null;
+  /** kind = gallery：清洗后的照片墙条目 */
+  gallery: GalleryItem[];
   /** 投稿新增的照片（<年>/<文件名>），预览时经 /api/prs/<n>/media/ 读取 */
   newPhotos: string[];
   /** 合并后会让整张图失效的问题；非空时不能合并 */
   problems: string[];
   /** 不阻止合并但需要审核者留意的情况 */
   warnings: string[];
-  /** 合并后的整份 bundle，用于在时间线中预览 */
+  /** 并入草稿后的整份 bundle，用于在时间线中预览 */
   previewBundle: TimelineBundle | null;
 }
 
-/** 审核详情：投稿内容、主线现状、合并预检结果，以及可直接用于预览的 bundle */
+/** 审核详情：投稿内容、草稿上的现状、合并预检结果，以及可直接用于预览的 bundle */
 export async function getSubmissionDetail(env: Env, prNumber: number): Promise<SubmissionDetail> {
   const cfg = requireGitHubConfig(env);
   const pr = await getOwnOpenSubmission(cfg, prNumber);
   const meta = parsePrMeta(pr.body);
   const sub = await readSubmissionContent(cfg, pr);
-  const { bundle } = await loadBundleFromGitHub(env);
+  const { bundle } = await loadDraftBundle(env);
 
-  const currentEvent = bundle.events.find((e) => e.id === sub.event.id) || null;
-  const action: "create" | "update" = meta.action === "update" ? "update" : "create";
   const problems: string[] = [];
   const warnings: string[] = [];
+  let currentEvent: EventItem | null = null;
+  const action: "create" | "update" = meta.action === "update" ? "update" : "create";
 
-  if (action === "create" && currentEvent) {
-    warnings.push(`主线上已有 id 为 “${sub.event.id}” 的节点，合并会用投稿内容覆盖它。`);
-  }
-  if (action === "update" && !currentEvent) {
-    warnings.push("投稿修改的节点已在主线上被删除，合并会把它重新加回来。");
-  }
-  if (action === "update" && currentEvent && meta.baseHash && meta.baseHash !== (await eventFingerprint(currentEvent))) {
-    warnings.push("投稿之后，这个节点在主线上又被修改过。合并会以投稿内容为准，覆盖那些修改。");
+  if (sub.kind === "event" && sub.event) {
+    currentEvent = bundle.events.find((e) => e.id === sub.event!.id) || null;
+    if (action === "create" && currentEvent) {
+      warnings.push(`已有 id 为 “${sub.event.id}” 的节点，合并会用投稿内容覆盖它。`);
+    }
+    if (action === "update" && !currentEvent) {
+      warnings.push("投稿修改的节点已被删除，合并会把它重新加回来。");
+    }
+    if (action === "update" && currentEvent && meta.baseHash && meta.baseHash !== (await eventFingerprint(currentEvent))) {
+      warnings.push("投稿之后，这个节点又被修改过。合并会以投稿内容为准，覆盖那些修改。");
+    }
   }
 
   let previewBundle: TimelineBundle | null = null;
-  const events = currentEvent
-    ? bundle.events.map((e) => (e.id === sub.event.id ? sub.event : e))
-    : [...bundle.events, sub.event];
-  const candidate = { ...bundle, events: sortEventsChronologically(events) };
   try {
+    const candidate = canonicalBundle(applySubmission(bundle, sub));
     validateBundleIntegrity(candidate);
     previewBundle = candidate;
   } catch (err) {
@@ -763,9 +956,11 @@ export async function getSubmissionDetail(env: Env, prNumber: number): Promise<S
     headBranch: pr.head.ref,
     createdAt: pr.created_at,
     actor: meta.actor || "投稿者",
+    kind: sub.kind,
     action,
     event: sub.event,
     currentEvent,
+    gallery: sub.gallery,
     newPhotos: sub.newPhotos,
     problems,
     warnings,
@@ -773,7 +968,7 @@ export async function getSubmissionDetail(env: Env, prNumber: number): Promise<S
   };
 }
 
-/** 审核预览用：读取投稿分支上的照片（只认 PR 里新增的那些） */
+/** 审核预览用：读取投稿分支上的照片（只认本站生成的投稿） */
 export async function readSubmissionMedia(
   env: Env,
   prNumber: number,
@@ -783,27 +978,12 @@ export async function readSubmissionMedia(
   if (!MEDIA_REL_PATH_RE.test(relMediaPath)) return null;
   const pr = await ghFetch<GitHubPull>(cfg, "GET", `${repoPath(cfg)}/pulls/${prNumber}`);
   if (!isOwnSubmission(cfg, pr)) return null;
-  const res = await ghRequest(
-    cfg,
-    "GET",
-    `${repoPath(cfg)}/contents/${encodePath(PHOTO_REPO_PREFIX + relMediaPath)}?ref=${encodeURIComponent(pr.head.sha)}`,
-    undefined,
-    "application/vnd.github.raw+json",
-  );
-  if (!res.ok) return null;
-  const contentType = relMediaPath.endsWith(".webp")
-    ? "image/webp"
-    : relMediaPath.endsWith(".png")
-      ? "image/png"
-      : "image/jpeg";
-  return { body: await res.arrayBuffer(), contentType };
+  return readMediaAt(cfg, relMediaPath, pr.head.sha);
 }
 
 /**
- * 管理员审核通过投稿：
- * 在主线上构造一个以 [主线 HEAD, PR HEAD] 为父提交的合并提交，
- * 事件拆片、照片与重建后的 timeline.bundle.json 在这一次提交里同时落地；
- * GitHub 会因 PR HEAD 已进入主线而自动把 PR 标记为 merged。
+ * 管理员审核通过投稿：投稿内容（节点或照片墙 + 照片）一次写入草稿；
+ * 然后在 PR 下留言说明“已并入草稿”，关闭 PR、删除投稿分支。发布后才进入主线。
  */
 export async function mergeSubmissionPr(
   env: Env,
@@ -813,36 +993,30 @@ export async function mergeSubmissionPr(
   const cfg = requireGitHubConfig(env);
   const pr = await getOwnOpenSubmission(cfg, prNumber);
   const sub = await readSubmissionContent(cfg, pr);
-  const { eventFile, photoUpserts } = sub;
-  const mergedEvent = sub.event;
 
-  const result = await mutateMainTimeline(env, {
+  const fileUpserts: FileUpsert[] =
+    sub.kind === "event" && sub.event && sub.eventFile
+      ? [{ path: sub.eventFile.path, content: JSON.stringify(sub.event, null, 2) + "\n", encoding: "utf-8" }]
+      : galleryFileUpserts(sub.gallery);
+
+  const result = await mutateDraft(env, {
     actorName: adminName,
-    message: `merge: ${pr.title} (#${prNumber})\n\nReviewed and merged online by ${adminName}`,
-    extraParents: [pr.head.sha],
-    apply: async (bundle) => {
-      const exists = bundle.events.some((e) => e.id === mergedEvent.id);
-      const events = exists
-        ? bundle.events.map((e) => (e.id === mergedEvent.id ? mergedEvent : e))
-        : [...bundle.events, mergedEvent];
-      return {
-        nextBundle: { ...bundle, events },
-        upserts: [
-          {
-            path: eventFile!.path,
-            content: JSON.stringify(mergedEvent, null, 2) + "\n",
-            encoding: "utf-8",
-          },
-          ...photoUpserts,
-        ],
-      };
-    },
+    message: `merge: ${pr.title} (#${prNumber})\n\nReviewed online by ${adminName}`,
+    apply: async (bundle) => ({
+      nextBundle: applySubmission(bundle, sub),
+      upserts: [...fileUpserts, ...sub.photoUpserts],
+    }),
   });
 
-  // 清理临时投稿分支（失败不阻塞）
-  await ghFetch(cfg, "DELETE", `${repoPath(cfg)}/git/refs/heads/${encodePath(pr.head.ref)}`).catch(() => {});
-
+  await finishSubmissionPr(cfg, pr, `管理员 **${adminName}** 已通过此投稿，内容已加入待发布草稿（提交 ${result.commit.sha.slice(0, 7)}），发布后上线。`);
   return result;
+}
+
+/** 留言 → 关闭 PR → 删除投稿分支（留言与删分支失败不阻塞） */
+async function finishSubmissionPr(cfg: GitHubConfig, pr: GitHubPull, comment: string): Promise<void> {
+  await ghFetch(cfg, "POST", `${repoPath(cfg)}/issues/${pr.number}/comments`, { body: comment }).catch(() => {});
+  await ghFetch(cfg, "PATCH", `${repoPath(cfg)}/pulls/${pr.number}`, { state: "closed" });
+  await ghFetch(cfg, "DELETE", `${repoPath(cfg)}/git/refs/heads/${encodePath(pr.head.ref)}`).catch(() => {});
 }
 
 export async function closeSubmissionPr(
@@ -853,15 +1027,8 @@ export async function closeSubmissionPr(
 ): Promise<void> {
   const cfg = requireGitHubConfig(env);
   const pr = await getOwnOpenSubmission(cfg, prNumber);
-
   const note = String(reason || "").trim().slice(0, 500);
-  await ghFetch(cfg, "POST", `${repoPath(cfg)}/issues/${prNumber}/comments`, {
-    body: `管理员 **${adminName}** 关闭了此投稿${note ? `：${note}` : "。"}`,
-  }).catch(() => {});
-  await ghFetch(cfg, "PATCH", `${repoPath(cfg)}/pulls/${prNumber}`, {
-    state: "closed",
-  });
-  await ghFetch(cfg, "DELETE", `${repoPath(cfg)}/git/refs/heads/${encodePath(pr.head.ref)}`).catch(() => {});
+  await finishSubmissionPr(cfg, pr, `管理员 **${adminName}** 退回了此投稿${note ? `：${note}` : "。"}`);
 }
 
 export async function listRecentArchiveCommits(
@@ -906,28 +1073,33 @@ export async function listRecentArchiveCommits(
 export async function readMediaFromGitHub(
   env: Env,
   relMediaPath: string,
+  ref?: string,
 ): Promise<{ body: ArrayBuffer; contentType: string } | null> {
   const cfg = getGitHubConfig(env);
   if (!cfg) return null;
   if (!MEDIA_REL_PATH_RE.test(relMediaPath)) return null;
+  return readMediaAt(cfg, relMediaPath, ref || cfg.branch);
+}
 
+async function readMediaAt(
+  cfg: GitHubConfig,
+  relMediaPath: string,
+  ref: string,
+): Promise<{ body: ArrayBuffer; contentType: string } | null> {
   const res = await ghRequest(
     cfg,
     "GET",
-    `${repoPath(cfg)}/contents/${encodePath(PHOTO_REPO_PREFIX + relMediaPath)}?ref=${encodeURIComponent(cfg.branch)}`,
+    `${repoPath(cfg)}/contents/${encodePath(PHOTO_REPO_PREFIX + relMediaPath)}?ref=${encodeURIComponent(ref)}`,
     undefined,
     "application/vnd.github.raw+json",
   );
   if (!res.ok) return null;
-
-  const body = await res.arrayBuffer();
   const contentType = relMediaPath.endsWith(".webp")
     ? "image/webp"
     : relMediaPath.endsWith(".png")
       ? "image/png"
       : "image/jpeg";
-
-  return { body, contentType };
+  return { body: await res.arrayBuffer(), contentType };
 }
 
 export { BRANCHES_REPO_PATH, META_REPO_PATH, BUNDLE_REPO_PATH };

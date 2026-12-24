@@ -179,6 +179,31 @@ export function createEditorController({
     historyDrawer: document.querySelector("[data-history-drawer]"),
     historyList: document.querySelector("[data-history-list]"),
 
+    btnAddPhotos: document.querySelector("[data-action-add-photos]"),
+    btnOpenDraft: document.querySelector("[data-action-open-draft]"),
+    draftCount: document.querySelector("[data-draft-count]"),
+    draftDrawer: document.querySelector("[data-draft-drawer]"),
+    draftList: document.querySelector("[data-draft-list]"),
+    draftError: document.querySelector("[data-draft-error]"),
+    draftPublish: document.querySelector("[data-draft-publish]"),
+    draftNote: document.querySelector("[data-draft-note]"),
+    draftPublishBtn: document.querySelector("[data-draft-publish-btn]"),
+    draftDiscard: document.querySelector("[data-draft-discard]"),
+
+    galleryDrawer: document.querySelector("[data-gallery-drawer]"),
+    galleryDrawerTitle: document.querySelector("[data-gallery-drawer-title]"),
+    galleryForm: document.querySelector("[data-gallery-form]"),
+    gfPhotosWrap: document.querySelector("[data-gf-photos-wrap]"),
+    gfInput: document.querySelector("[data-gf-input]"),
+    gfStatus: document.querySelector("[data-gf-status]"),
+    gfList: document.querySelector("[data-gf-list]"),
+    gfSingle: document.querySelector("[data-gf-single]"),
+    gfCreditWrap: document.querySelector("[data-gf-credit-wrap]"),
+    gfBranch: document.querySelector("[data-gf-branch]"),
+    gfEvent: document.querySelector("[data-gf-event]"),
+    gfError: document.querySelector("[data-gf-error]"),
+    gfSubmit: document.querySelector("[data-gf-submit]"),
+
     btnOpenCodes: document.querySelector("[data-action-open-codes]"),
     codesDrawer: document.querySelector("[data-codes-drawer]"),
     codesUnavailable: document.querySelector("[data-codes-unavailable]"),
@@ -229,14 +254,14 @@ export function createEditorController({
       }
       if (el.editUserName) el.editUserName.textContent = auth.user.name;
       if (el.editArchiveNote) {
-        el.editArchiveNote.textContent =
-          auth.mode === "github"
-            ? `已连接 GitHub 存档仓库 ${auth.githubRepo}（每次改动自动 Commit / PR）`
-            : "当前为本地开发模拟存档模式（配置 GITHUB_TOKEN 后直连 GitHub 仓库）";
+        el.editArchiveNote.textContent = isAdmin()
+          ? "改动先保存为草稿，点「待发布」里的发布后访客可见"
+          : "投稿提交后由管理员审核";
       }
       if (el.btnManageBranches) el.btnManageBranches.hidden = !isAdmin();
       if (el.btnOpenPrs) el.btnOpenPrs.hidden = !isAdmin();
       if (el.btnOpenCodes) el.btnOpenCodes.hidden = !isAdmin();
+      if (el.btnOpenDraft) el.btnOpenDraft.hidden = !isAdmin();
     }
 
     onAuthChanged?.({
@@ -245,6 +270,32 @@ export function createEditorController({
       editMode: isEditActive(),
       isAdmin: isAdmin(),
     });
+  }
+
+  // ---------- 草稿（待发布的改动） ----------
+  let draftChanges = [];
+
+  function setDraftCount(n) {
+    if (el.draftCount) el.draftCount.textContent = String(n);
+    el.btnOpenDraft?.classList.toggle("has-changes", n > 0);
+  }
+
+  async function refreshDraftCount() {
+    if (!isAdmin()) return;
+    try {
+      const res = await apiJson("/api/draft");
+      draftChanges = res.changes || [];
+      setDraftCount(draftChanges.length);
+    } catch {
+      // ignore
+    }
+  }
+
+  /** 管理员的任何写入成功后：显示草稿内容并刷新待发布数量 */
+  function afterDraftSave(res, message) {
+    if (res?.bundle) onBundleUpdated(res.bundle);
+    showToast(message || "已保存到草稿，发布后访客可见");
+    refreshDraftCount();
   }
 
   async function refreshPrCount() {
@@ -276,7 +327,10 @@ export function createEditorController({
       auth.editMode = false;
     }
     renderAuthChrome();
-    if (isAdmin()) refreshPrCount();
+    if (isAdmin()) {
+      refreshPrCount();
+      refreshDraftCount();
+    }
   }
 
   function openLoginModal() {
@@ -290,12 +344,14 @@ export function createEditorController({
   let eventFormDirty = false;
   let branchDraftDirty = false;
   let issuedCodeCopied = false;
+  let galleryFormDirty = false;
 
   function confirmDiscard() {
     if (el.codesDrawer && !el.codesDrawer.hidden && el.issuedCode && !el.issuedCode.hidden && !issuedCodeCopied) {
       return window.confirm("刚签发的投稿码还没有复制，关闭后将无法再次查看。确定关闭吗？");
     }
     const dirty =
+      (el.galleryDrawer && !el.galleryDrawer.hidden && galleryFormDirty) ||
       (el.eventDrawer && !el.eventDrawer.hidden && eventFormDirty) ||
       (el.branchDrawer && !el.branchDrawer.hidden && branchDraftDirty);
     if (!dirty) return true;
@@ -309,11 +365,12 @@ export function createEditorController({
   }
 
   function closeAllOverlays() {
+    galleryFormDirty = false;
     eventFormDirty = false;
     branchDraftDirty = false;
     if (el.issuedCode) el.issuedCode.hidden = true;
     if (el.issuedCodeValue) el.issuedCodeValue.textContent = "";
-    [el.codesDrawer, el.historyDrawer, el.prDrawer, el.branchDrawer, el.eventDrawer, el.loginModal].forEach((o) => {
+    [el.draftDrawer, el.galleryDrawer, el.codesDrawer, el.historyDrawer, el.prDrawer, el.branchDrawer, el.eventDrawer, el.loginModal].forEach((o) => {
       if (o && !o.hidden) closeDialog(o);
     });
   }
@@ -448,13 +505,12 @@ export function createEditorController({
 
   async function deleteEventById(id, title) {
     if (!isAdmin()) return;
-    if (!window.confirm(`确定删除节点「${title}」吗？\n删除操作会同步提交到 GitHub 历史，必要时仍可在 Git 历史中恢复。`)) {
+    if (!window.confirm(`确定删除节点「${title}」吗？\n删除先保存在草稿里，发布前可以在「待发布」里撤销。`)) {
       return;
     }
     try {
       const res = await apiJson(`/api/events/${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (res.bundle) onBundleUpdated(res.bundle);
-      showToast(`已删除节点并存档（${res.commit?.shortSha || res.commit?.sha?.slice(0, 7) || "committed"}）`);
+      afterDraftSave(res, `已删除「${title}」（草稿，发布后生效）`);
     } catch (err) {
       showToast(`删除失败：${err.message}`);
     }
@@ -675,19 +731,25 @@ export function createEditorController({
       }
       el.prList.innerHTML = prs
         .map((pr) => {
-          const ev = pr.eventPreview;
+          const isGallery = pr.kind === "gallery";
           const isUpdate = pr.action === "update";
+          const badge = isGallery ? "照片墙" : isUpdate ? "修改" : "新增";
+          const badgeClass = isGallery ? " is-gallery" : isUpdate ? " is-update" : "";
+          const meta = [
+            pr.date,
+            pr.branch ? branchName(pr.branch) : "",
+            isGallery ? `${pr.photoCount} 张照片` : pr.photoCount ? `附 ${pr.photoCount} 张照片` : "",
+          ].filter(Boolean);
           return `
         <article class="pr-card">
           <div class="pr-card-head">
-            <span class="review-action-badge${isUpdate ? " is-update" : ""}">${isUpdate ? "修改" : "新增"}</span>
-            <h4>${escapeHtml(ev?.title || pr.title)}</h4>
+            <span class="review-action-badge${badgeClass}">${badge}</span>
+            <h4>${escapeHtml(pr.label || pr.title)}</h4>
           </div>
           <div class="pr-meta">
-            ${ev ? `${escapeHtml(ev.date)} · ${escapeHtml(branchName(ev.branch))} · ` : ""}
+            ${meta.length ? `${escapeHtml(meta.join(" · "))} · ` : ""}
             ${escapeHtml(pr.actor)} 投稿于 ${escapeHtml(relTime(pr.createdAt))}
           </div>
-          ${ev?.summary ? `<p class="pr-summary">${escapeHtml(ev.summary)}</p>` : ""}
           <div class="pr-actions">
             <button type="button" class="btn primary sm" data-review-open="${pr.number}">审核</button>
           </div>
@@ -697,6 +759,38 @@ export function createEditorController({
     } catch (err) {
       el.prList.innerHTML = `<p class="form-error">${escapeHtml(err.message)}</p>`;
     }
+  }
+
+  /** 投稿分支上的新照片尚未进入主线，审核时改走 /api/prs/<n>/media/ */
+  function previewSrc(src, sub) {
+    const rel = String(src || "").replace(/^\/api\/media\//, "");
+    return (sub.newPhotos || []).includes(rel) ? `/api/prs/${sub.number}/media/${rel}` : src;
+  }
+
+  function galleryReviewHtml(sub) {
+    const events = getState().events || [];
+    return `<div class="review-gallery">
+      ${sub.gallery
+        .map((g) => {
+          const ev = g.eventId ? events.find((e) => e.id === g.eventId) : null;
+          const src = previewSrc(g.src, sub);
+          const cap = `${g.caption}${g.credit ? ` · 供图：${g.credit}` : ""}`;
+          return `
+        <figure class="review-gallery-item">
+          <button type="button" class="wall-tile-img" data-lightbox-src="${escapeHtml(src)}" data-lightbox-cap="${escapeHtml(cap)}">
+            <img src="${escapeHtml(src)}" alt="${escapeHtml(g.caption)}" loading="lazy" />
+          </button>
+          <figcaption>
+            <strong>${escapeHtml(g.caption)}</strong>
+            <span class="pr-meta">${[g.date, g.branch ? branchName(g.branch) : "", g.credit ? `供图 ${g.credit}` : "", ev ? `关联「${ev.title}」` : ""]
+              .filter(Boolean)
+              .map(escapeHtml)
+              .join(" · ")}</span>
+          </figcaption>
+        </figure>`;
+        })
+        .join("")}
+    </div>`;
   }
 
   async function renderReviewDetail(number) {
@@ -711,15 +805,19 @@ export function createEditorController({
       return;
     }
     reviewDetail = sub;
-    const previewEvent = withPreviewPhotos(sub.event, sub);
+    const isGallery = sub.kind === "gallery";
     const isUpdate = sub.action === "update";
     const blocked = sub.problems.length > 0;
+    const badge = isGallery ? `照片墙 · ${sub.gallery.length} 张` : isUpdate ? "修改节点" : "新增节点";
+    const showcase = isGallery
+      ? galleryReviewHtml(sub)
+      : `${renderEventPreview(withPreviewPhotos(sub.event, sub))}${positionHtml(sub)}`;
 
     el.prList.innerHTML = `
       <button type="button" class="review-back" data-review-back>返回列表</button>
 
       <div class="review-head">
-        <span class="review-action-badge${isUpdate ? " is-update" : ""}">${isUpdate ? "修改节点" : "新增节点"}</span>
+        <span class="review-action-badge${isGallery ? " is-gallery" : isUpdate ? " is-update" : ""}">${badge}</span>
         <div class="pr-meta">
           #${sub.number} · ${escapeHtml(sub.actor)} 投稿于 ${escapeHtml(relTime(sub.createdAt))}
           ${sub.url ? ` · <a class="event-link" href="${escapeHtml(sub.url)}" target="_blank" rel="noopener">在 GitHub 查看</a>` : ""}
@@ -731,8 +829,7 @@ export function createEditorController({
 
       <section class="review-section">
         <h4 class="review-section-title">展示效果</h4>
-        ${renderEventPreview(previewEvent)}
-        ${positionHtml(sub)}
+        ${showcase}
       </section>
 
       ${
@@ -756,9 +853,9 @@ export function createEditorController({
       </div>
 
       <div class="review-actions" data-review-actions>
-        <button type="button" class="btn secondary" data-review-preview${sub.previewBundle ? "" : " disabled"}>在时间线中预览</button>
+        <button type="button" class="btn secondary" data-review-preview${sub.previewBundle ? "" : " disabled"}>${isGallery ? "在照片墙中预览" : "在时间线中预览"}</button>
         <button type="button" class="btn danger" data-review-reject-open>退回</button>
-        <button type="button" class="btn primary" data-review-merge${blocked ? " disabled" : ""}>通过并合并</button>
+        <button type="button" class="btn primary" data-review-merge${blocked ? " disabled" : ""}>通过（加入草稿）</button>
       </div>
     `;
     el.prList.scrollTop = 0;
@@ -775,6 +872,130 @@ export function createEditorController({
     if (!el.prDrawer) return;
     if (el.prDrawer.hidden) openDialog(el.prDrawer);
     await renderReviewDetail(number);
+  }
+
+  // ---------- 照片墙：上传 / 编辑 ----------
+  let galleryEditing = null; // null = 上传新照片；否则为正在编辑的条目
+  let galleryPending = []; // { dataUrl, finalKb, format, caption, credit, filename }
+
+  function fillGallerySelects(item) {
+    const { branches, events } = getState();
+    if (el.gfBranch) {
+      el.gfBranch.innerHTML =
+        `<option value="">（不指定）</option>` +
+        branches.map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join("");
+      el.gfBranch.value = item?.branch || "";
+    }
+    if (el.gfEvent) {
+      el.gfEvent.innerHTML =
+        `<option value="">（不关联）</option>` +
+        events
+          .map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.date)} · ${escapeHtml(e.title)}</option>`)
+          .join("");
+      el.gfEvent.value = item?.eventId || "";
+    }
+  }
+
+  function renderGalleryPending() {
+    if (!el.gfList) return;
+    el.gfList.innerHTML = galleryPending
+      .map(
+        (p, i) => `
+      <div class="photo-edit-row" data-gp-idx="${i}">
+        <img src="${escapeHtml(p.dataUrl)}" alt="" />
+        <div class="photo-edit-inputs">
+          <input type="text" data-gp-field="caption" value="${escapeHtml(p.caption)}" maxlength="140" placeholder="照片说明 *（如：2019 年东区 102 门口合影）" />
+          <input type="text" data-gp-field="credit" value="${escapeHtml(p.credit)}" maxlength="60" placeholder="供图（留空则用默认供图）· ${p.finalKb}KB ${p.format}" />
+        </div>
+        <button type="button" class="event-toggle-btn is-danger" data-gp-remove="${i}">移除</button>
+      </div>`,
+      )
+      .join("");
+    if (el.gfStatus) {
+      el.gfStatus.textContent = galleryPending.length
+        ? `已选 ${galleryPending.length} 张，最多 ${MAX_PENDING_PHOTOS} 张`
+        : `单张自动压至 ≤ 320KB · 最多 ${MAX_PENDING_PHOTOS} 张`;
+    }
+  }
+
+  function openGalleryEditor(item = null) {
+    if (!auth.authenticated) {
+      openLoginModal();
+      return;
+    }
+    if (item && !isAdmin()) return;
+    galleryEditing = item;
+    galleryPending = [];
+    galleryFormDirty = false;
+    const f = el.galleryForm;
+    f?.reset();
+    if (el.gfError) el.gfError.hidden = true;
+    const editing = Boolean(item);
+    if (el.galleryDrawerTitle) el.galleryDrawerTitle.textContent = editing ? "编辑照片" : "上传照片";
+    if (el.gfPhotosWrap) el.gfPhotosWrap.hidden = editing;
+    if (el.gfSingle) el.gfSingle.hidden = !editing;
+    if (el.gfCreditWrap) el.gfCreditWrap.hidden = editing;
+    if (f) {
+      f.elements.date.value = item?.date || "";
+      f.elements.caption.value = item?.caption || "";
+      f.elements.credit.value = item?.credit || "";
+      f.elements.defaultCredit.value = auth.user?.name || "";
+    }
+    fillGallerySelects(item);
+    renderGalleryPending();
+    if (el.gfSubmit) el.gfSubmit.textContent = isAdmin() ? "保存到草稿" : "提交投稿";
+    openDialog(el.galleryDrawer, { initialFocus: editing ? f?.elements.caption : null });
+  }
+
+  async function deleteGalleryItem(item) {
+    if (!isAdmin()) return;
+    if (!window.confirm(`确定删除照片「${item.caption}」吗？\n删除先保存在草稿里，发布前可以在「待发布」里撤销。`)) return;
+    try {
+      const res = await apiJson(`/api/gallery/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+      afterDraftSave(res, `已删除照片「${item.caption}」（草稿，发布后生效）`);
+    } catch (err) {
+      showToast(`删除失败：${err.message}`);
+    }
+  }
+
+  // ---------- 待发布面板 ----------
+  const CHANGE_VERB = { add: "新增", modify: "修改", remove: "删除" };
+  const CHANGE_NOUN = { event: "节点", gallery: "照片", branches: "", meta: "" };
+
+  function renderDraftList() {
+    if (!el.draftList) return;
+    if (el.draftPublish) el.draftPublish.hidden = draftChanges.length === 0;
+    if (!draftChanges.length) {
+      el.draftList.innerHTML = `<p class="form-hint">草稿里没有待发布的改动。</p>`;
+      return;
+    }
+    el.draftList.innerHTML = draftChanges
+      .map(
+        (c) => `
+      <div class="draft-row">
+        <span class="draft-action is-${c.action}">${CHANGE_VERB[c.action]}${CHANGE_NOUN[c.type]}</span>
+        <span class="draft-label">${c.date ? `<time class="num-tabular">${escapeHtml(c.date)}</time> ` : ""}${escapeHtml(c.label)}</span>
+        <button type="button" class="event-toggle-btn" data-draft-revert="${escapeHtml(c.key)}" data-draft-label="${escapeHtml(c.label)}">撤销</button>
+      </div>`,
+      )
+      .join("");
+  }
+
+  async function openDraftDrawer() {
+    if (!isAdmin() || !el.draftDrawer) return;
+    if (el.draftError) el.draftError.hidden = true;
+    if (el.draftNote) el.draftNote.value = "";
+    el.draftList.innerHTML = `<p class="form-hint">正在读取草稿…</p>`;
+    if (el.draftPublish) el.draftPublish.hidden = true;
+    openDialog(el.draftDrawer);
+    await refreshDraftCount();
+    renderDraftList();
+  }
+
+  function showDraftError(msg) {
+    if (!el.draftError) return;
+    el.draftError.textContent = msg;
+    el.draftError.hidden = false;
   }
 
   // ---------- 投稿码签发与撤销（管理员） ----------
@@ -896,7 +1117,7 @@ export function createEditorController({
     });
 
     // 点击遮罩关闭
-    [el.loginModal, el.eventDrawer, el.branchDrawer, el.prDrawer, el.historyDrawer, el.codesDrawer].forEach((overlay) => {
+    [el.loginModal, el.eventDrawer, el.branchDrawer, el.prDrawer, el.historyDrawer, el.codesDrawer, el.galleryDrawer, el.draftDrawer].forEach((overlay) => {
       overlay?.addEventListener("click", (e) => {
         if (e.target === overlay) requestClose();
       });
@@ -924,8 +1145,11 @@ export function createEditorController({
         auth.editMode = true;
         closeAllOverlays();
         renderAuthChrome();
-        if (isAdmin()) refreshPrCount();
-        showToast(`验证通过：${res.user.name}（${res.user.role === "admin" ? "管理员直写" : "投稿 PR 模式"}）`);
+        if (isAdmin()) {
+          refreshPrCount();
+          refreshDraftCount();
+        }
+        showToast(`已登录：${res.user.name}（${res.user.role === "admin" ? "管理员" : "投稿者"}）`);
       } catch (err) {
         if (el.loginError) {
           el.loginError.textContent = err.message;
@@ -1166,12 +1390,10 @@ export function createEditorController({
         });
 
         closeAllOverlays();
-        if (res.mode === "commit" && res.bundle) {
-          onBundleUpdated(res.bundle);
-          const shaShort = res.commit?.sha?.slice(0, 7) || "ok";
-          showToast(`已保存并存档（Commit ${shaShort}）`);
+        if (res.mode === "draft") {
+          afterDraftSave(res);
         } else if (res.mode === "pr") {
-          showToast(`投稿已提交！已生成待审核 PR #${res.pr?.number || ""}`);
+          showToast("投稿已提交，等待管理员审核");
         }
       } catch (err) {
         if (el.efError) {
@@ -1254,8 +1476,7 @@ export function createEditorController({
           body: { branches: branchDraft },
         });
         closeAllOverlays();
-        if (res.bundle) onBundleUpdated(res.bundle);
-        showToast(`轨道拓扑已更新并存档（共 ${branchDraft.length} 条分支）`);
+        afterDraftSave(res, `分支轨道已保存到草稿（共 ${branchDraft.length} 条）`);
       } catch (err) {
         if (el.branchError) {
           el.branchError.textContent = err.message;
@@ -1263,6 +1484,158 @@ export function createEditorController({
         }
       } finally {
         el.btnSaveBranches.disabled = false;
+      }
+    });
+
+    // ---------- 照片墙上传 / 编辑 ----------
+    el.btnAddPhotos?.addEventListener("click", () => openGalleryEditor(null));
+    el.galleryForm?.addEventListener("input", () => {
+      galleryFormDirty = true;
+    });
+
+    el.gfInput?.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      if (!files.length) return;
+      const room = MAX_PENDING_PHOTOS - galleryPending.length;
+      if (room <= 0) {
+        showToast(`单次最多上传 ${MAX_PENDING_PHOTOS} 张照片`);
+        return;
+      }
+      if (el.gfStatus) el.gfStatus.textContent = "正在压缩…";
+      try {
+        for (const f of files.slice(0, room)) {
+          const c = await compressImageToWebp(f);
+          galleryPending.push({ filename: f.name, dataUrl: c.dataUrl, finalKb: c.finalKb, format: c.format, caption: "", credit: "" });
+        }
+        galleryFormDirty = true;
+      } catch (err) {
+        showToast(`图片处理失败：${err.message}`);
+      }
+      renderGalleryPending();
+      el.gfList?.querySelector('[data-gp-field="caption"]')?.focus();
+    });
+
+    el.gfList?.addEventListener("input", (e) => {
+      const row = e.target.closest("[data-gp-idx]");
+      const field = e.target.getAttribute("data-gp-field");
+      const item = row && galleryPending[Number(row.getAttribute("data-gp-idx"))];
+      if (item && field) item[field] = e.target.value;
+    });
+
+    el.gfList?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-gp-remove]");
+      if (!btn) return;
+      galleryPending.splice(Number(btn.getAttribute("data-gp-remove")), 1);
+      renderGalleryPending();
+    });
+
+    el.galleryForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (el.gfError) el.gfError.hidden = true;
+      const f = el.galleryForm;
+      const shared = {
+        date: f.elements.date.value.trim(),
+        branch: f.elements.branch.value,
+        eventId: f.elements.eventId.value,
+      };
+      const fail = (msg) => {
+        if (el.gfError) {
+          el.gfError.textContent = msg;
+          el.gfError.hidden = false;
+        }
+      };
+      if (!galleryEditing) {
+        if (!galleryPending.length) return fail("请先选择照片。");
+        const missing = galleryPending.findIndex((p) => !p.caption.trim());
+        if (missing !== -1) return fail(`第 ${missing + 1} 张照片还没有填写说明。`);
+      }
+      if (el.gfSubmit) el.gfSubmit.disabled = true;
+      try {
+        let res;
+        if (galleryEditing) {
+          res = await apiJson(`/api/gallery/${encodeURIComponent(galleryEditing.id)}`, {
+            method: "PUT",
+            body: { item: { ...shared, caption: f.elements.caption.value.trim(), credit: f.elements.credit.value.trim() } },
+          });
+        } else {
+          res = await apiJson("/api/gallery", {
+            method: "POST",
+            body: {
+              ...shared,
+              credit: f.elements.defaultCredit.value.trim(),
+              photos: galleryPending.map((p) => ({ dataUrl: p.dataUrl, caption: p.caption.trim(), credit: p.credit.trim() })),
+            },
+          });
+        }
+        const count = galleryPending.length;
+        const wasEditing = Boolean(galleryEditing);
+        closeAllOverlays();
+        if (res.mode === "pr") showToast("照片已提交，等待管理员审核");
+        else afterDraftSave(res, wasEditing ? "照片信息已保存到草稿" : `${count} 张照片已保存到草稿，发布后访客可见`);
+      } catch (err) {
+        fail(err.message);
+      } finally {
+        if (el.gfSubmit) el.gfSubmit.disabled = false;
+      }
+    });
+
+    // ---------- 待发布面板 ----------
+    el.btnOpenDraft?.addEventListener("click", openDraftDrawer);
+
+    el.draftList?.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-draft-revert]");
+      if (!btn) return;
+      const label = btn.getAttribute("data-draft-label");
+      if (!window.confirm(`撤销「${label}」的改动，恢复成线上的样子？`)) return;
+      btn.disabled = true;
+      try {
+        const res = await apiJson("/api/draft", { method: "POST", body: { action: "revert", key: btn.getAttribute("data-draft-revert") } });
+        if (res.bundle) onBundleUpdated(res.bundle);
+        draftChanges = res.changes || [];
+        setDraftCount(draftChanges.length);
+        renderDraftList();
+        showToast(`已撤销「${label}」`);
+      } catch (err) {
+        showDraftError(err.message);
+        btn.disabled = false;
+      }
+    });
+
+    el.draftDiscard?.addEventListener("click", async () => {
+      if (!window.confirm(`放弃草稿里的全部 ${draftChanges.length} 项改动？此操作不能撤销。`)) return;
+      el.draftDiscard.disabled = true;
+      try {
+        const res = await apiJson("/api/draft", { method: "POST", body: { action: "discard" } });
+        if (res.bundle) onBundleUpdated(res.bundle);
+        draftChanges = [];
+        setDraftCount(0);
+        renderDraftList();
+        showToast("已放弃全部草稿");
+      } catch (err) {
+        showDraftError(err.message);
+      } finally {
+        el.draftDiscard.disabled = false;
+      }
+    });
+
+    el.draftPublishBtn?.addEventListener("click", async () => {
+      if (el.draftError) el.draftError.hidden = true;
+      el.draftPublishBtn.disabled = true;
+      el.draftPublishBtn.textContent = "正在发布…";
+      try {
+        const res = await apiJson("/api/draft", { method: "POST", body: { action: "publish", note: el.draftNote?.value || "" } });
+        if (res.bundle) onBundleUpdated(res.bundle);
+        const n = (res.published || []).length;
+        draftChanges = [];
+        setDraftCount(0);
+        closeAllOverlays();
+        showToast(`已发布 ${n} 项改动，网站更新后访客即可看到`);
+      } catch (err) {
+        showDraftError(err.message);
+      } finally {
+        el.draftPublishBtn.disabled = false;
+        el.draftPublishBtn.textContent = "发布";
       }
     });
 
@@ -1288,16 +1661,28 @@ export function createEditorController({
 
       if (t.closest("[data-review-preview]")) {
         if (!sub.previewBundle) return;
-        const focusId = sub.event.id;
-        const bundle = {
-          ...sub.previewBundle,
-          events: sub.previewBundle.events.map((ev) => (ev.id === focusId ? withPreviewPhotos(ev, sub) : ev)),
-        };
         closeAllOverlays();
+        if (sub.kind === "gallery") {
+          const ids = new Set(sub.gallery.map((g) => g.id));
+          previewSubmission?.({
+            bundle: {
+              ...sub.previewBundle,
+              gallery: (sub.previewBundle.gallery || []).map((g) => (ids.has(g.id) ? { ...g, src: previewSrc(g.src, sub) } : g)),
+            },
+            galleryIds: [...ids],
+            label: `投稿 #${sub.number} · 照片墙 ${sub.gallery.length} 张（尚未通过）`,
+            onBack: () => reopenReviewDetail(sub.number),
+          });
+          return;
+        }
+        const focusId = sub.event.id;
         previewSubmission?.({
-          bundle,
+          bundle: {
+            ...sub.previewBundle,
+            events: sub.previewBundle.events.map((ev) => (ev.id === focusId ? withPreviewPhotos(ev, sub) : ev)),
+          },
           focusId,
-          label: `投稿 #${sub.number} · ${sub.event.title}（尚未合并）`,
+          label: `投稿 #${sub.number} · ${sub.event.title}（尚未通过）`,
           onBack: () => reopenReviewDetail(sub.number),
         });
         return;
@@ -1331,8 +1716,9 @@ export function createEditorController({
             ? { action: "merge" }
             : { action: "close", reason: el.prList.querySelector("[data-review-reason]")?.value.trim() || "" },
         });
-        if (res.bundle) onBundleUpdated(res.bundle);
-        showToast(merge ? `已通过投稿「${sub.event.title}」` : `已退回投稿「${sub.event.title}」`);
+        const name = sub.kind === "gallery" ? `照片墙 ${sub.gallery.length} 张` : sub.event.title;
+        if (merge) afterDraftSave(res, `已通过「${name}」，已加入草稿，发布后上线`);
+        else showToast(`已退回「${name}」`);
         await renderReviewList();
       } catch (err) {
         showToast(`操作失败：${err.message}`);
@@ -1350,5 +1736,7 @@ export function createEditorController({
     openEventEditor,
     deleteEventById,
     openLoginModal,
+    openGalleryEditor,
+    deleteGalleryItem,
   };
 }

@@ -1,8 +1,7 @@
 import type { Env, EventItem, PendingPhotoUpload } from "../../_shared/types";
 import { requireAdmin, requireAuth } from "../../_shared/auth";
-import { purgeTimelineCache } from "../../_shared/cache";
 import {
-  mutateMainTimeline,
+  mutateDraft,
   preparePhotoUpserts,
   submitEventAsPullRequest,
 } from "../../_shared/github";
@@ -35,7 +34,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env, params })
     const event = normalizeEventInput(rawEvent, id);
 
     if (user.role === "admin") {
-      const { bundle, commit } = await mutateMainTimeline(env, {
+      const { bundle, commit } = await mutateDraft(env, {
         actorName: user.name,
         message: `fix(timeline): update ${event.date} ${event.title} (by ${user.name})`,
         apply: async (current) => {
@@ -69,8 +68,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env, params })
         },
       });
 
-      await purgeTimelineCache(request.url);
-      return json({ ok: true, mode: "commit", commit, bundle });
+      return json({ ok: true, mode: "draft", commit, bundle });
     }
 
     const pr = await submitEventAsPullRequest(env, {
@@ -93,7 +91,7 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env, params
     const user = await requireAdmin(env, request);
     const id = sanitizeSlug(String(params.id || ""), "事件 id");
 
-    const { bundle, commit } = await mutateMainTimeline(env, {
+    const { bundle, commit } = await mutateDraft(env, {
       actorName: user.name,
       message: `chore(timeline): remove event ${id} (by ${user.name})`,
       apply: async (current) => {
@@ -112,8 +110,7 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env, params
       },
     });
 
-    await purgeTimelineCache(request.url);
-    return json({ ok: true, mode: "commit", commit, bundle });
+    return json({ ok: true, mode: "draft", commit, bundle });
   } catch (err) {
     return handleApiError(err);
   }

@@ -3,6 +3,7 @@ import type {
   EraDef,
   EventItem,
   EventKind,
+  GalleryItem,
   MetaDocument,
   PendingPhotoUpload,
   TimelineBundle,
@@ -347,6 +348,16 @@ export function validateBundleIntegrity(bundle: TimelineBundle): void {
       }
     }
   }
+  const galleryIds = new Set<string>();
+  for (const g of bundle.gallery || []) {
+    if (galleryIds.has(g.id)) {
+      throw new HttpError(400, `照片墙照片 id 重复：${g.id}`);
+    }
+    galleryIds.add(g.id);
+    if (g.branch && !branchIds.has(g.branch)) {
+      throw new HttpError(400, `照片墙照片 "${g.caption || g.id}" 引用了不存在的分支 "${g.branch}"。`);
+    }
+  }
 }
 
 export interface DecodedPhotoBlob {
@@ -428,4 +439,48 @@ export function compareEvents(a: EventItem, b: EventItem): number {
 
 export function sortEventsChronologically(events: EventItem[]): EventItem[] {
   return [...events].sort(compareEvents);
+}
+
+/** 照片墙照片：日期与排序键规则与节点一致 */
+export function normalizeGalleryInput(raw: Partial<GalleryItem>, id: string, src: string): GalleryItem {
+  const date = cleanString(raw.date, 40);
+  if (!date) throw new HttpError(400, "请填写照片的拍摄时间（如 2019 或 2019.06）。");
+  const yearMatch = date.match(/(\d{4})/);
+  if (!yearMatch) throw new HttpError(400, "拍摄时间需包含四位年份，如 2019 或 2019.06。");
+  const year = Number(yearMatch[1]);
+  const caption = cleanString(raw.caption, 140);
+  if (!caption) throw new HttpError(400, "请为每张照片填写说明。");
+
+  const item: GalleryItem = {
+    id: sanitizeSlug(id, "照片 id"),
+    src,
+    caption,
+    credit: cleanString(raw.credit, 60),
+    date,
+    year,
+    sortKey: deriveSortKey(date, year),
+  };
+  if (raw.branch) item.branch = sanitizeSlug(String(raw.branch), "所属分支");
+  if (raw.eventId) item.eventId = sanitizeSlug(String(raw.eventId), "关联节点");
+  return item;
+}
+
+/** 与 scripts/build-bundle.mjs 的 compareGallery 保持一致 */
+export function compareGallery(a: GalleryItem, b: GalleryItem): number {
+  if (a.sortKey !== b.sortKey) return a.sortKey < b.sortKey ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+/**
+ * 固定字段顺序与排序，保证站点写出的 bundle 与 CI 从 data/ 重建的结果逐字节相同。
+ */
+export function canonicalBundle(b: TimelineBundle): TimelineBundle {
+  return {
+    version: b.version,
+    meta: b.meta,
+    branches: b.branches,
+    eras: b.eras,
+    events: sortEventsChronologically(b.events || []),
+    gallery: [...(b.gallery || [])].sort(compareGallery),
+  };
 }

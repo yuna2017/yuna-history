@@ -17,17 +17,27 @@ export function compareEvents(a, b) {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+/** 与 functions/_shared/validate.ts 的 compareGallery 保持一致 */
+export function compareGallery(a, b) {
+  if (a.sortKey !== b.sortKey) return a.sortKey < b.sortKey ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
+function readJsonDir(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")));
+}
+
 export function composeTimelineBundle(baseDir = rootDir) {
   const dataDir = path.join(baseDir, "data");
   const metaDoc = JSON.parse(fs.readFileSync(path.join(dataDir, "meta.json"), "utf8"));
   const branches = JSON.parse(fs.readFileSync(path.join(dataDir, "branches.json"), "utf8"));
 
-  const eventsDir = path.join(dataDir, "events");
-  const events = fs
-    .readdirSync(eventsDir)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => JSON.parse(fs.readFileSync(path.join(eventsDir, f), "utf8")))
-    .sort(compareEvents);
+  const events = readJsonDir(path.join(dataDir, "events")).sort(compareEvents);
+  const gallery = readJsonDir(path.join(dataDir, "gallery")).sort(compareGallery);
 
   const bundle = {
     version: metaDoc.version || 2,
@@ -35,6 +45,7 @@ export function composeTimelineBundle(baseDir = rootDir) {
     branches,
     eras: metaDoc.eras || [],
     events,
+    gallery,
   };
   const outPath = path.join(baseDir, "public", "data", "timeline.bundle.json");
   return { bundle, outPath, text: JSON.stringify(bundle, null, 2) + "\n" };

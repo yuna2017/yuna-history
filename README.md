@@ -3,7 +3,8 @@
 燕山大学大学生网络信息协会（YUNA）的可扩展分支时间线，长期维护，托管在 Cloudflare Pages。
 
 - **前端呈现**：以协会主线 `main` 为第 0 轨，东区 102（`east/102`）、西区 503（`west/503`）及未来任意第 N 条支线从主线分叉、联动并汇合，所有轨道与年份范围均由数据动态驱动。
-- **线上编辑 + 安全码鉴权**：无需 OIDC，按安全码识别身份与权限（`admin` 直写主线与审核投稿，`contributor` 的修改自动生成 GitHub PR 待审核）。
+- **线上编辑 + 安全码鉴权**：无需 OIDC，按安全码识别身份与权限。管理员的改动先保存为草稿，点「发布」后合成一次提交上线；投稿者的修改与照片生成 GitHub PR，由管理员审核。
+- **照片墙**：汇总各节点里的照片，也可以单独上传合影、旧照（可关联分支与节点），投稿者同样可以投照片。
 - **GitHub 存档（无数据库）**：GitHub 仓库是唯一存档，`data/` 下一事件一文件。上传的老照片由前端压成 WebP，与事件 JSON、重建后的 bundle 在**同一次提交**里写入主线。
 
 ## 数据流
@@ -18,15 +19,16 @@ public/data/timeline.bundle.json                             ← 派生快照
             └─ 静态兜底：GitHub 不可用时读取随部署发布的同一文件
 ```
 
-三条写入路径都保证 `data/` 与 bundle 同步：
+所有写入路径都保证 `data/` 与 bundle 同步：
 
 | 写入方式 | 如何保持一致 |
 |---|---|
-| 管理员在站点上编辑 | 事件文件、照片、bundle 在同一个提交里写入主线；并发冲突（ref 非快进）自动重试 3 次 |
-| 管理员审核通过投稿 | 站点在主线上构造以 `[主线 HEAD, PR HEAD]` 为父提交的合并提交，事件、照片、bundle 一次落地，GitHub 自动把 PR 标记为 merged |
+| 管理员在站点上编辑（节点、分支、站点信息、照片墙） | 写入 `draft` 分支：文件、照片、bundle 在同一个提交里；并发冲突自动重试 3 次。访客看不到 |
+| 管理员审核通过投稿 | 投稿内容一次写入 `draft`，PR 留言说明后关闭 |
+| 管理员点「发布」 | 草稿相对主线的全部改动合成**一个**提交写进 `main`，只触发一次部署。主线期间被别处改过时按文件合并，同一文件两边都改了则停止并列出冲突 |
 | 有人直接在 GitHub 上改 `data/` | `.github/workflows/sync-bundle.yml` 自动重建 bundle 并提交 |
 
-不再被任何节点引用的站内照片（`/api/media/...`）会在编辑或删除节点的同一提交里删除，Git 历史中仍可找回。
+不再被任何节点或照片墙引用的站内照片（`/api/media/...`）会在同一提交里删除，Git 历史中仍可找回。草稿里新上传、尚未发布的照片只有管理员能看到。
 
 ## 目录结构
 
@@ -40,7 +42,8 @@ yuna-history/
 ├── data/                         唯一真相源
 │   ├── meta.json                 协会元信息、统计指标、时期 eras[]
 │   ├── branches.json             可扩展分支轨道定义 branches[]
-│   └── events/<id>.json          一事件一文件
+│   ├── events/<id>.json          一事件一文件
+│   └── gallery/<id>.json         照片墙单独上传的照片（一张一个文件）
 ├── public/                       Cloudflare Pages 静态输出目录
 │   ├── index.html
 │   ├── data/timeline.bundle.json 派生快照（不要手工编辑）
@@ -48,8 +51,8 @@ yuna-history/
 │   ├── styles/                   tokens.css + app.css，承接 yuna.team-new 设计规范
 │   └── src/                      graph-engine.js + editor.js + app.js
 ├── functions/                    Cloudflare Pages Functions
-│   ├── _shared/                  auth.ts、github.ts（Git Data API）、validate.ts、http.ts、cache.ts
-│   └── api/                      auth/*、timeline、events/*、branches、meta、prs/*、history、media/*
+│   ├── _shared/                  auth.ts、github.ts（Git Data API）、draft.ts（草稿与发布）、access-codes.ts、validate.ts、http.ts、cache.ts
+│   └── api/                      auth/*、timeline、events/*、gallery/*、branches、meta、draft、prs/*、access-codes/*、history、media/*
 └── scripts/
     ├── build-bundle.mjs          合并 data/ 生成 bundle（--check 只检查不写入）
     ├── validate-data.mjs         校验拆片文件名、分支引用与拓扑完整性

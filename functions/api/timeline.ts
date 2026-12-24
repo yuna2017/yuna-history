@@ -1,11 +1,20 @@
 import type { Env } from "../_shared/types";
 import { getEdgeCache, getTimelineCacheKey } from "../_shared/cache";
-import { getGitHubConfig, loadBundleFromGitHub } from "../_shared/github";
+import { getGitHubConfig, loadBundleFromGitHub, loadDraftBundle } from "../_shared/github";
+import { requireAdmin } from "../_shared/auth";
 import { handleApiError, json } from "../_shared/http";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, waitUntil }) => {
   try {
     const url = new URL(request.url);
+
+    // 管理员编辑时看草稿（不缓存）
+    if (url.searchParams.get("draft") === "1") {
+      await requireAdmin(env, request);
+      const { bundle, headSha } = await loadDraftBundle(env);
+      return json({ ok: true, source: "draft", headSha, bundle });
+    }
+
     const bypassCache = url.searchParams.get("fresh") === "1";
     const cache = getEdgeCache();
     const cacheKey = getTimelineCacheKey(request.url);

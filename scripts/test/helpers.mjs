@@ -93,3 +93,22 @@ export function mainFile(gh, p) {
 export function mainBundle(gh) {
   return JSON.parse(mainFile(gh, "public/data/timeline.bundle.json"));
 }
+
+/** 草稿分支（未创建时等同主线）上的文件 / bundle */
+export function draftRef(gh) {
+  return gh.refs.has("draft") ? "draft" : "main";
+}
+
+export function draftFile(gh, p) {
+  const buf = gh.readFile(draftRef(gh), p);
+  return buf ? buf.toString("utf8") : null;
+}
+
+export function draftBundle(gh) {
+  return JSON.parse(draftFile(gh, "public/data/timeline.bundle.json"));
+}
+
+/** 以管理员身份发布草稿 */
+export async function publish(env, cookie, note) {
+  return call(env, "POST", "/api/draft", { cookie, body: { action: "publish", note } });
+}

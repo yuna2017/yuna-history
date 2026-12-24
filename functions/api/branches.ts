@@ -1,7 +1,6 @@
 import type { Env } from "../_shared/types";
 import { requireAdmin } from "../_shared/auth";
-import { purgeTimelineCache } from "../_shared/cache";
-import { BRANCHES_REPO_PATH, mutateMainTimeline } from "../_shared/github";
+import { BRANCHES_REPO_PATH, mutateDraft } from "../_shared/github";
 import { errorJson, handleApiError, json, readJsonBody, verifySameOriginCsrf } from "../_shared/http";
 import { normalizeBranchesInput } from "../_shared/validate";
 
@@ -14,7 +13,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     const body = await readJsonBody<{ branches?: unknown }>(request);
     const branches = normalizeBranchesInput(body.branches);
 
-    const { bundle, commit } = await mutateMainTimeline(env, {
+    const { bundle, commit } = await mutateDraft(env, {
       actorName: user.name,
       message: `feat(timeline): update branches topology (${branches.length} tracks, by ${user.name})`,
       apply: async (current) => ({
@@ -29,8 +28,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
       }),
     });
 
-    await purgeTimelineCache(request.url);
-    return json({ ok: true, commit, bundle });
+    return json({ ok: true, mode: "draft", commit, bundle });
   } catch (err) {
     return handleApiError(err);
   }

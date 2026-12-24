@@ -1,8 +1,7 @@
 import type { Env, EventItem, PendingPhotoUpload } from "../../_shared/types";
 import { requireAuth } from "../../_shared/auth";
-import { purgeTimelineCache } from "../../_shared/cache";
 import {
-  mutateMainTimeline,
+  mutateDraft,
   preparePhotoUpserts,
   submitEventAsPullRequest,
 } from "../../_shared/github";
@@ -32,7 +31,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const event = normalizeEventInput(rawEvent);
 
     if (user.role === "admin") {
-      const { bundle, commit } = await mutateMainTimeline(env, {
+      const { bundle, commit } = await mutateDraft(env, {
         actorName: user.name,
         message: `feat(timeline): add ${event.date} ${event.title} (by ${user.name})`,
         apply: async (current) => {
@@ -57,8 +56,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         },
       });
 
-      await purgeTimelineCache(request.url);
-      return json({ ok: true, mode: "commit", commit, bundle }, { status: 201 });
+      return json({ ok: true, mode: "draft", commit, bundle }, { status: 201 });
     }
 
     // contributor 角色：自动切分支并创建 GitHub PR 待审核

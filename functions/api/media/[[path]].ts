@@ -1,6 +1,7 @@
 import type { Env } from "../../_shared/types";
 import { getEdgeCache } from "../../_shared/cache";
-import { MEDIA_REL_PATH_RE, readMediaFromGitHub } from "../../_shared/github";
+import { getGitHubConfig, MEDIA_REL_PATH_RE, readMediaFromGitHub } from "../../_shared/github";
+import { readSession } from "../../_shared/auth";
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
 
@@ -38,6 +39,22 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params, w
 
   const remote = await readMediaFromGitHub(env, relPath);
   if (!remote) {
+    // 草稿里新上传、尚未发布的照片：只给管理员看，不进共享缓存
+    const user = await readSession(env, request);
+    const cfg = getGitHubConfig(env);
+    if (user?.role === "admin" && cfg) {
+      const draft = await readMediaFromGitHub(env, relPath, cfg.draftBranch);
+      if (draft) {
+        return new Response(draft.body, {
+          status: 200,
+          headers: {
+            "Content-Type": draft.contentType,
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+    }
     return new Response("Not Found", { status: 404 });
   }
 

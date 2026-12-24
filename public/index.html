@@ -40,6 +40,7 @@
         <nav class="nav" aria-label="页面导航">
           <a href="#overview-section">全景拓扑</a>
           <a href="#timeline-section">分支时间线</a>
+          <a href="#gallery-section" data-nav-gallery>照片墙</a>
           <a href="#branches-section">支线档案</a>
           <a class="nav-ext" href="https://www.yuna.team/" target="_blank" rel="noopener">
             协会官网<span class="arrow" aria-hidden="true"></span>
@@ -127,10 +128,14 @@
           <div class="edit-bar-status">
             <span class="edit-role-tag" data-edit-role-tag>管理员</span>
             <strong data-edit-user-name>—</strong>
-            <span class="edit-archive-note" data-edit-archive-note>每次保存均自动写入 GitHub 存档</span>
+            <span class="edit-archive-note" data-edit-archive-note></span>
           </div>
           <div class="edit-bar-actions">
             <button type="button" class="btn primary sm" data-action-add-event>+ 新增节点</button>
+            <button type="button" class="btn secondary sm" data-action-add-photos>+ 上传照片</button>
+            <button type="button" class="btn secondary sm publish-btn" data-action-open-draft hidden>
+              待发布 <span class="count-pill" data-draft-count>0</span>
+            </button>
             <button type="button" class="btn secondary sm" data-action-manage-branches hidden>管理分支轨道</button>
             <button type="button" class="btn secondary sm" data-action-open-prs hidden>
               待审核投稿 <span class="count-pill" data-pr-count hidden>0</span>
@@ -235,7 +240,28 @@
         </div>
       </section>
 
-      <!-- Section 3: 分支档案卡 + 存档维护说明 -->
+      <!-- Section 3: 照片墙（节点照片 + 单独上传的照片） -->
+      <section class="shell section gallery-section" id="gallery-section" aria-labelledby="gallery-title" data-gallery-section hidden>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Photo Wall</p>
+            <h2 id="gallery-title">照片墙。</h2>
+          </div>
+          <div class="gallery-head-side">
+            <span class="timeline-status num-tabular" data-gallery-count></span>
+            <button type="button" class="btn secondary sm" data-gallery-upload hidden>上传照片</button>
+          </div>
+        </div>
+        <div class="gallery-years" data-gallery-years></div>
+        <div class="gallery-empty" data-gallery-empty hidden>
+          <p>还没有照片。登录后可以上传活动合影、办公室旧照等老照片。</p>
+        </div>
+        <div class="gallery-more" data-gallery-more-wrap hidden>
+          <button type="button" class="btn secondary" data-gallery-more>显示更多照片</button>
+        </div>
+      </section>
+
+      <!-- Section 4: 分支档案卡 -->
       <section class="shell section offices-section" id="branches-section" aria-labelledby="branches-title">
         <div class="section-head">
           <div>
@@ -581,12 +607,107 @@
       </div>
     </div>
 
+    <!-- 侧滑抽屉：上传 / 编辑照片墙照片 -->
+    <div class="drawer-backdrop" data-gallery-drawer hidden role="dialog" aria-modal="true" aria-labelledby="gallery-drawer-title">
+      <div class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">Photo Wall</p>
+            <h3 id="gallery-drawer-title" data-gallery-drawer-title>上传照片</h3>
+          </div>
+          <button type="button" class="icon-close" data-close-drawer="gallery" aria-label="关闭">关闭</button>
+        </div>
+        <form class="drawer-body form-stack" data-gallery-form>
+          <div class="field" data-gf-photos-wrap>
+            <span>照片 *（可多选，单次最多 6 张，自动压缩）</span>
+            <div class="photo-uploader">
+              <label class="btn secondary sm file-btn">
+                选择照片
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-gf-input hidden />
+              </label>
+              <span class="upload-hint" data-gf-status></span>
+            </div>
+            <div class="gallery-upload-list" data-gf-list></div>
+          </div>
+
+          <div class="field-grid-2" data-gf-single hidden>
+            <label class="field">
+              <span>照片说明 *</span>
+              <input type="text" name="caption" maxlength="140" />
+            </label>
+            <label class="field">
+              <span>供图</span>
+              <input type="text" name="credit" maxlength="60" />
+            </label>
+          </div>
+
+          <div class="field-grid-2">
+            <label class="field">
+              <span>拍摄时间 *</span>
+              <input type="text" name="date" required placeholder="如 2019 或 2019.06" autocomplete="off" />
+            </label>
+            <label class="field" data-gf-credit-wrap>
+              <span>默认供图（每张可单独改）</span>
+              <input type="text" name="defaultCredit" maxlength="60" />
+            </label>
+          </div>
+          <div class="field-grid-2">
+            <label class="field">
+              <span>所属分支（可选）</span>
+              <select name="branch" data-gf-branch></select>
+            </label>
+            <label class="field">
+              <span>关联节点（可选）</span>
+              <select name="eventId" data-gf-event></select>
+            </label>
+          </div>
+
+          <p class="form-error" data-gf-error hidden role="alert"></p>
+          <div class="drawer-footer">
+            <button type="button" class="btn secondary" data-close-drawer="gallery">取消</button>
+            <button type="submit" class="btn primary" data-gf-submit>保存到草稿</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 侧滑抽屉：待发布的草稿改动（管理员） -->
+    <div class="drawer-backdrop" data-draft-drawer hidden role="dialog" aria-modal="true" aria-labelledby="draft-drawer-title">
+      <div class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">Draft</p>
+            <h3 id="draft-drawer-title">待发布的改动</h3>
+          </div>
+          <button type="button" class="icon-close" data-close-drawer="draft" aria-label="关闭">关闭</button>
+        </div>
+        <div class="drawer-body form-stack">
+          <p class="form-hint">这些改动只有管理员能看到。点「发布」后合成一次提交上线，访客才会看到。</p>
+          <div class="draft-list" data-draft-list></div>
+          <p class="form-error" data-draft-error hidden role="alert"></p>
+          <div class="draft-publish" data-draft-publish hidden>
+            <label class="field">
+              <span>发布说明（可选，记在提交记录里）</span>
+              <input type="text" maxlength="200" data-draft-note placeholder="如：补充 2019 年老照片" autocomplete="off" />
+            </label>
+            <div class="drawer-footer">
+              <button type="button" class="btn danger" data-draft-discard>放弃全部</button>
+              <button type="button" class="btn primary" data-draft-publish-btn>发布</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 图片灯箱 -->
     <div class="lightbox" data-lightbox hidden role="dialog" aria-modal="true" aria-label="图片预览">
       <button type="button" class="lightbox-close" data-lightbox-close aria-label="关闭预览">关闭</button>
       <figure class="lightbox-figure">
         <img src="" alt="" data-lightbox-img />
-        <figcaption data-lightbox-caption></figcaption>
+        <figcaption>
+          <span data-lightbox-caption></span>
+          <button type="button" class="lightbox-event" data-lightbox-event hidden>查看所属节点</button>
+        </figcaption>
       </figure>
     </div>
 

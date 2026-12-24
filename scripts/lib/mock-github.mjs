@@ -262,6 +262,15 @@ export class MockGitHub {
       });
     }
 
+    // compare：只用到共同祖先
+    if ((m = rest.match(/^compare\/([^.]+)\.\.\.(.+)$/)) && method === "GET") {
+      const a = this.resolveRef(m[1]);
+      const b = this.resolveRef(m[2]);
+      if (!a || !b) return notFound();
+      const base = this.mergeBase(a, b);
+      return jsonRes(200, { merge_base_commit: { sha: base }, status: a === b ? "identical" : "diverged" });
+    }
+
     // commits list（沿第一父提交）
     if (rest === "commits" && method === "GET") {
       let sha = this.resolveRef(url.searchParams.get("sha") || this.defaultBranch);
