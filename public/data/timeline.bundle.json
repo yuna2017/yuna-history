@@ -197,38 +197,6 @@
       "sample": false
     },
     {
-      "id": "2020-cloud-collab",
-      "date": "2020.05",
-      "sortKey": "2020-05-01-01",
-      "year": 2020,
-      "term": "第 4 届",
-      "branch": "main",
-      "kind": "milestone",
-      "era": "genesis",
-      "ref": "chore/remote-sync",
-      "title": "线上公开课与云端协作延续日常节奏",
-      "summary": "特殊时期将授课、题解复盘与项目评审搬到线上，文档沉淀与远程协作成为协会延续至今的习惯。",
-      "details": [
-        "即使离线聚会受限，各部门仍通过线上会议与共享文档保持每周技术分享、代码评审与招新答疑节奏。"
-      ],
-      "departments": [
-        "开发部",
-        "网络安全部",
-        "运维部",
-        "组宣部"
-      ],
-      "tags": [
-        "线上公开课",
-        "远程协作",
-        "文档沉淀"
-      ],
-      "location": "线上协作 · 云端",
-      "links": [],
-      "photos": [],
-      "source": "征集示例",
-      "sample": true
-    },
-    {
       "id": "2022-west-503",
       "date": "2022",
       "sortKey": "2022-03-01-01",
