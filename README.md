@@ -97,7 +97,7 @@ npx wrangler pages secret put SESSION_SECRET --project-name yuna-history
 npx wrangler pages secret put GITHUB_TOKEN --project-name yuna-history
 ```
 
-5. 按 `wrangler.toml` 末尾的注释创建 KV 命名空间并绑定为 `AUTH_KV`。它保存管理员签发的投稿码和登录失败计数；不绑定时只能用管理员码登录，无法签发投稿码。也可以再在 Cloudflare 控制台为 `/api/auth/login` 加一条 WAF 速率限制规则。
+5. KV 命名空间已在 `wrangler.toml` 里绑定为 `AUTH_KV`（换用别的命名空间时改那里的 `id`）。它保存管理员签发的投稿码和登录失败计数；不绑定时只能用管理员码登录，无法签发投稿码。也可以再在 Cloudflare 控制台为 `/api/auth/login` 加一条 WAF 速率限制规则。
 
 ### 安全码
 

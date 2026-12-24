@@ -13,8 +13,6 @@ GITHUB_COMMIT_AUTHOR_EMAIL = "history-bot@yuna.team"
 TIMELINE_CACHE_TTL = "60"
 
 # 后台签发的投稿码 + 登录失败计数。不绑定时只能用 ACCESS_CODES 里的管理员码登录，无法签发投稿码。
-#   npx wrangler kv namespace create yuna-history-auth
-# 把返回的 id 填进下面并取消注释：
-# [[kv_namespaces]]
-# binding = "AUTH_KV"
-# id = "<kv-namespace-id>"
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "90194fa1e14f42d384a796c795e6ff3c"
