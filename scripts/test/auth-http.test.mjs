@@ -20,22 +20,33 @@ describe("会话", () => {
     assert.equal("kid" in me.data.user, false);
   });
 
-  it("从 ACCESS_CODES 删除管理员码后已登录会话立即失效", async () => {
+  it("更换 ACCESS_CODES 后用旧码登录的会话立即失效", async () => {
     const { env } = setupRepo();
     const { cookie } = await login(env, ADMIN_CODE);
-    env.ACCESS_CODES = JSON.stringify([{ code: "another-admin-code-0001", name: "另一位管理员" }]);
+    env.ACCESS_CODES = "another-admin-code-0001";
     const me = await call(env, "GET", "/api/auth/me", { cookie });
     assert.equal(me.data.authenticated, false);
   });
 
-  it("配置文件里标为 contributor 的旧条目被忽略，不会变成管理员", async () => {
+  it("ACCESS_CODES 是单独一个码：首尾空白与引号被忽略", async () => {
     const { env } = setupRepo();
-    env.ACCESS_CODES = JSON.stringify([
-      { code: ADMIN_CODE, name: "测试管理员" },
-      { code: "legacy-contributor-code-01", role: "contributor", name: "旧投稿码" },
-    ]);
-    const res = await login(env, "legacy-contributor-code-01");
-    assert.equal(res.status, 401);
+    env.ACCESS_CODES = `  "${ADMIN_CODE}"\n`;
+    const res = await login(env, ADMIN_CODE);
+    assert.equal(res.status, 200);
+    assert.equal(res.data.user.role, "admin");
+  });
+
+  it("ACCESS_CODES 写成 JSON 或过短时给出明确提示", async () => {
+    const { env } = setupRepo();
+    env.ACCESS_CODES = JSON.stringify([{ code: ADMIN_CODE }]);
+    let res = await login(env, ADMIN_CODE);
+    assert.equal(res.status, 500);
+    assert.match(res.data.error, /不要用 JSON/);
+
+    env.ACCESS_CODES = "short";
+    res = await login(env, "short");
+    assert.equal(res.status, 500);
+    assert.match(res.data.error, /至少需要 12 位/);
   });
 
   it("篡改 Cookie 载荷会被拒绝", async () => {

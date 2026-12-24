@@ -137,9 +137,8 @@ if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 16) {
   env.SESSION_SECRET = "local-dev-session-secret-yuna-history-2027";
 }
 if (!env.ACCESS_CODES) {
-  env.ACCESS_CODES = JSON.stringify([
-    { code: "yuna-admin-demo", name: "协会管理员", allowCustomName: true, label: "管理员安全码（本地演示）" },
-  ]);
+  // 本地演示用的管理员安全码
+  env.ACCESS_CODES = "yuna-admin-demo";
 }
 env.ASSETS = createAssetsBinding(publicDir);
 

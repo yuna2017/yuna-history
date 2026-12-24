@@ -101,28 +101,19 @@ npx wrangler pages secret put GITHUB_TOKEN --project-name yuna-history
 
 ### 安全码
 
-- **管理员安全码**写在 `ACCESS_CODES`（Pages Secret）里，只放管理员码。建议每位管理员一个，便于单独更换。
+- **管理员安全码**：`ACCESS_CODES`（Pages Secret）直接填一个码，不是 JSON，至少 12 位。全站只有这一个管理员码，更换后用旧码登录的会话立即失效。
 - **投稿码**不写配置：管理员登录后点「投稿码」，填写用途备注、默认署名与有效期（7 / 30 / 90 / 180 / 365 天或长期）后签发。投稿码形如 `YUNA-XXXX-XXXX-XXXX-XXXX-XXXX`，**只显示一次**，KV 里只存它的 SHA-256 摘要。撤销后用它登录的人立即退出。
 
-`ACCESS_CODES` 示例（JSON 数组）：
+生成管理员安全码：
 
-```json
-[
-  {
-    "code": "替换为强随机管理员安全码",
-    "name": "协会管理员",
-    "allowCustomName": true,
-    "label": "管理员安全码"
-  }
-]
+```bash
+openssl rand -base64 24 | tr -d '/+=' | cut -c1-24
 ```
-
-旧配置里显式写了 `"role": "contributor"` 的条目会被忽略，不会被当成管理员。
 
 ## 安全机制
 
-- **安全码比对**：经 SHA-256 摘要后与所有条目逐一做常量时间比对。
-- **会话**：Cookie 为 HMAC-SHA256 签名（`HttpOnly; SameSite=Lax; Secure`），有效期 7 天（投稿码会话不超过投稿码本身的有效期）。每次请求都回查安全码是否仍有效：管理员码按 HMAC 指纹比对 `ACCESS_CODES`，投稿码按 id 查 `AUTH_KV`。**删除管理员码、撤销或到期的投稿码，用它登录的会话立即失效**（KV 跨机房同步最多约 60 秒）。轮换 `SESSION_SECRET` 会让所有会话失效。
+- **安全码比对**：管理员码经 SHA-256 摘要后做常量时间比对；投稿码按摘要查 KV。
+- **会话**：Cookie 为 HMAC-SHA256 签名（`HttpOnly; SameSite=Lax; Secure`），有效期 7 天（投稿码会话不超过投稿码本身的有效期）。每次请求都回查安全码是否仍有效：管理员码按 HMAC 指纹比对当前的 `ACCESS_CODES`，投稿码按 id 查 `AUTH_KV`。**更换管理员码、撤销或到期的投稿码，用它登录的会话立即失效**（KV 跨机房同步最多约 60 秒）。轮换 `SESSION_SECRET` 会让所有会话失效。
 - **登录限流**：同一 IP 10 分钟内错误 8 次、或全站 10 分钟内错误 60 次后暂停登录。IP 只取 Cloudflare 写入的 `CF-Connecting-IP`。绑定 `AUTH_KV` 时跨实例生效（KV 最终一致，计数可能有数秒延迟）；未绑定时只在单个 Functions 实例内存里计数，只能挡住低速尝试。
 - **写接口防护**：校验 `Origin` / `Referer`（都缺失时拒绝），只接受 `application/json` 请求体，事件接口请求体上限约 4.5MB（足够 6 张 520KB 照片）。
 - **输入清洗**：事件、分支、元信息在服务端按白名单清洗；链接只允许站内路径与 http(s)，照片地址只允许站内路径与 https；上传图片按文件头校验真实格式（WebP / JPEG / PNG），单张 ≤ 520KB，单次 ≤ 6 张，每个节点 ≤ 12 张。

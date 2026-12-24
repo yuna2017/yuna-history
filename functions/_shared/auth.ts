@@ -62,31 +62,26 @@ async function codeFingerprint(secret: string, code: string): Promise<string> {
   return (await hmacSign(secret, `access-code:${code}`)).slice(0, 22);
 }
 
+/** 管理员安全码的最短长度：太短的码容易被猜中 */
+export const MIN_ADMIN_CODE_LENGTH = 12;
+
 /**
- * 配置文件里的安全码，全部是管理员安全码。
- * 投稿码由管理员在后台签发（见 access-codes.ts），不写进配置；
- * 旧配置里显式标了 role: "contributor" 的条目会被忽略，不会被当成管理员。
+ * 管理员安全码：ACCESS_CODES 直接填一个码（不是 JSON）。
+ * 投稿码由管理员在后台签发（见 access-codes.ts），不写进配置。
+ * 未配置时返回空数组；配置了但格式不对时抛出明确的错误，方便排查。
  */
 export function parseAccessCodes(env: Env): AccessCodeEntry[] {
-  const raw = (env.ACCESS_CODES || "").trim();
-  if (!raw) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new HttpError(500, "服务端 ACCESS_CODES 配置格式非法（需为 JSON 数组）。");
+  let code = (env.ACCESS_CODES || "").trim();
+  if (!code) return [];
+  // 粘贴时连引号一起粘进来的情况
+  if (code.length >= 2 && /^(["'])[\s\S]*\1$/.test(code)) code = code.slice(1, -1).trim();
+  if (code.startsWith("[") || code.startsWith("{")) {
+    throw new HttpError(500, "ACCESS_CODES 请直接填写管理员安全码本身，不要用 JSON。");
   }
-  if (!Array.isArray(parsed)) return [];
-  return parsed
-    .filter((item) => item && typeof item.code === "string" && item.code.trim().length > 0)
-    .filter((item) => item.role === undefined || item.role === "admin")
-    .map((item) => ({
-      code: String(item.code).trim(),
-      role: "admin" as const,
-      name: String(item.name || "管理员").trim(),
-      label: String(item.label || "管理员").trim(),
-      allowCustomName: item.allowCustomName !== false,
-    }));
+  if (code.length < MIN_ADMIN_CODE_LENGTH) {
+    throw new HttpError(500, `管理员安全码过短，至少需要 ${MIN_ADMIN_CODE_LENGTH} 位。`);
+  }
+  return [{ code, role: "admin", name: "管理员", label: "管理员", allowCustomName: true }];
 }
 
 // ---------- 登录限流 ----------

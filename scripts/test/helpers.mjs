@@ -38,7 +38,7 @@ export function setupRepo(extraFiles = {}) {
     GITHUB_BRANCH: "main",
     GITHUB_TOKEN: "test-token",
     SESSION_SECRET: "test-session-secret-0123456789",
-    ACCESS_CODES: JSON.stringify([{ code: ADMIN_CODE, name: "测试管理员" }]),
+    ACCESS_CODES: ADMIN_CODE,
     AUTH_KV: new MemoryKV(),
   };
   seedIssuedCode(env.AUTH_KV, CONTRIB_CODE, { id: CONTRIB_CODE_ID });
